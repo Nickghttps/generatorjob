@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeneratorJob - AI Hiring Intelligence</title>
+    <meta name="description" content="Plataforma avançada para geração de vagas, análise de candidatos com IA e roteiros de entrevista, focada em performance e design moderno.">
+    <meta property="og:title" content="GeneratorJob - AI Hiring Intelligence">
+    <meta property="og:description" content="Plataforma avançada para geração de vagas, análise de candidatos com IA e roteiros de entrevista, focada em performance e design moderno.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                black: '#0F172A',
+                orange: '#F97316',
+                purple: '#A855F7',
+              }
+            },
+            animation: {
+              'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      @media print {
+        .no-print { display: none !important; }
+        .print-only { display: block !important; }
+        body { background: white !important; color: black !important; }
+        .job-card { border: none !important; box-shadow: none !important; margin: 0 !important; padding: 0 !important; }
+      }
+      .print-only { display: none; }
+      body { transition: background-color 0.3s ease, color 0.3s ease; }
+      
+      /* Scrollbar Custom */
+      ::-webkit-scrollbar { width: 8px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #A855F7; border-radius: 10px; }
+      ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+
+      .gradient-text {
+        background: linear-gradient(to right, #F97316, #A855F7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

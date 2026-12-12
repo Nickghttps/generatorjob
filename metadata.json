@@ -1,0 +1,8 @@
+{
+  "name": "GeneratorJob",
+  "description": "Plataforma avançada para geração de vagas, análise de candidatos com IA e roteiros de entrevista, focada em performance e design moderno.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,384 @@
+import React, { useEffect, useState } from 'react';
+import { fetchPublicJob, submitPublicApplication } from '../services/geminiService';
+import { PublicJobInfo } from '../types';
+
+interface PublicApplicationPageProps {
+  publicId: string;
+  isDarkMode: boolean;
+  onToggleTheme: () => void;
+}
+
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
+
+const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
+  publicId,
+  isDarkMode,
+  onToggleTheme,
+}) => {
+  const [job, setJob] = useState<PublicJobInfo | null>(null);
+  const [loadingJob, setLoadingJob] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [fullName, setFullName] = useState('');
+  const [contact, setContact] = useState('');
+  const [resumeMode, setResumeMode] = useState<'file' | 'text'>('file');
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeText, setResumeText] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoadingJob(true);
+    setLoadError(null);
+
+    fetchPublicJob(publicId)
+      .then((info) => {
+        if (!active) return;
+        setJob(info);
+      })
+      .catch((err: any) => {
+        if (!active) return;
+        setLoadError(err?.message || 'Esta vaga não está disponível ou o link é inválido.');
+      })
+      .finally(() => {
+        if (active) setLoadingJob(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [publicId]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormError(null);
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setResumeFile(null);
+      return;
+    }
+
+    const lowerName = file.name.toLowerCase();
+    const validExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+    if (!validExt) {
+      setFormError('Formato inválido. Envie apenas arquivo PDF, DOC ou DOCX.');
+      e.target.value = '';
+      setResumeFile(null);
+      return;
+    }
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setFormError('O arquivo excede o limite de 5 MB.');
+      e.target.value = '';
+      setResumeFile(null);
+      return;
+    }
+
+    setResumeFile(file);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
+
+    const cleanName = fullName.trim();
+    const cleanContact = contact.trim();
+
+    if (cleanName.length < 2) {
+      setFormError('Por favor, informe seu nome completo.');
+      return;
+    }
+
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanContact);
+    const digitCount = cleanContact.replace(/\D/g, '').length;
+    if (!isEmail && (digitCount < 8 || digitCount > 20)) {
+      setFormError('Informe um WhatsApp (com DDD) ou e-mail válido para contato.');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('fullName', cleanName);
+    formData.append('contact', cleanContact);
+
+    if (resumeMode === 'file') {
+      if (!resumeFile) {
+        setFormError('Selecione seu currículo em PDF, DOC ou DOCX (até 5 MB) ou escolha colar o texto.');
+        return;
+      }
+      formData.append('resumeFile', resumeFile);
+    } else {
+      const cleanText = resumeText.trim();
+      if (cleanText.length < 20) {
+        setFormError('Cole o conteúdo completo do seu currículo (mínimo de 20 caracteres).');
+        return;
+      }
+      formData.append('resumeText', cleanText);
+    }
+
+    setSubmitting(true);
+    try {
+      await submitPublicApplication(publicId, formData);
+      setSubmitted(true);
+    } catch (err: any) {
+      setFormError(err?.message || 'Não foi possível enviar sua candidatura. Tente novamente.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
+      <header className="bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <div className="flex justify-between items-center h-20">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 bg-gradient-to-br from-orange-500 to-purple-700 rounded-2xl flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/30">
+                <i className="fas fa-bolt-lightning"></i>
+              </div>
+              <div>
+                <span className="text-xl font-black tracking-tighter uppercase block leading-none">
+                  <span className="text-slate-900 dark:text-white">Generator</span>
+                  <span className="text-orange-500">Job</span>
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  Portal de Candidatura
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label="Alternar tema"
+              title={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+              className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-105 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
+            >
+              <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'} text-lg`}></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1 py-10 sm:py-16 px-4 sm:px-6">
+        <div className="max-w-2xl mx-auto">
+          {loadingJob && (
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-12 sm:p-16 text-center shadow-xl">
+              <div className="w-16 h-16 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin mx-auto mb-6"></div>
+              <p className="text-lg font-black text-slate-800 dark:text-white">Carregando informações da vaga...</p>
+            </div>
+          )}
+
+          {!loadingJob && loadError && (
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-10 sm:p-14 text-center shadow-xl space-y-5">
+              <div className="w-16 h-16 rounded-2xl bg-red-500/10 text-red-500 flex items-center justify-center mx-auto text-2xl">
+                <i className="fas fa-link-slash"></i>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                Vaga não encontrada
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
+                {loadError}
+              </p>
+            </div>
+          )}
+
+          {!loadingJob && job && submitted && (
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-10 sm:p-14 text-center shadow-2xl space-y-6 animate-fade-in">
+              <div className="w-20 h-20 rounded-3xl bg-green-500/10 text-green-500 flex items-center justify-center mx-auto text-3xl">
+                <i className="fas fa-circle-check"></i>
+              </div>
+              <div className="space-y-3">
+                <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
+                  Candidatura recebida!
+                </h1>
+                <p className="text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
+                  Recebemos seu currículo para a vaga{' '}
+                  <strong className="text-slate-900 dark:text-white">{job.title}</strong>
+                  {job.companyName ? (
+                    <>
+                      {' '}
+                      na empresa <strong className="text-slate-900 dark:text-white">{job.companyName}</strong>
+                    </>
+                  ) : null}
+                  . Caso o seu perfil avance no processo seletivo, a equipe responsável entrará em contato pelo meio informado.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!loadingJob && job && !submitted && (
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in">
+              <div className="bg-slate-950 p-8 sm:p-12 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-72 h-72 bg-orange-500/10 blur-[100px] rounded-full -mr-20 -mt-20"></div>
+                <div className="relative z-10 space-y-3">
+                  <span className="inline-block bg-orange-500 text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-widest">
+                    Candidatura Aberta
+                  </span>
+                  <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
+                    {job.title}
+                  </h1>
+                  {job.companyName && (
+                    <p className="text-slate-300 font-bold text-sm flex items-center gap-2">
+                      <i className="fas fa-building text-purple-400"></i>
+                      <span>{job.companyName}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <form onSubmit={handleSubmit} className="p-8 sm:p-12 space-y-7">
+                {formError && (
+                  <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm font-bold flex items-start gap-3">
+                    <i className="fas fa-triangle-exclamation mt-0.5 shrink-0"></i>
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
+                    Nome completo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Digite seu nome completo"
+                    className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-semibold"
+                  />
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
+                    WhatsApp ou e-mail de contato *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    placeholder="Ex: (11) 99999-9999 ou seu@email.com"
+                    className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-semibold"
+                  />
+                </div>
+
+                <div className="space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
+                      Seu Currículo *
+                    </label>
+                    <div className="inline-flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResumeMode('file');
+                          setFormError(null);
+                        }}
+                        className={`px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                          resumeMode === 'file'
+                            ? 'bg-orange-500 text-white shadow'
+                            : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Enviar arquivo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResumeMode('text');
+                          setFormError(null);
+                        }}
+                        className={`px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                          resumeMode === 'text'
+                            ? 'bg-orange-500 text-white shadow'
+                            : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        Colar texto
+                      </button>
+                    </div>
+                  </div>
+
+                  {resumeMode === 'file' ? (
+                    <div className="rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-6 text-center space-y-3">
+                      <div className="w-12 h-12 rounded-2xl bg-orange-500/10 text-orange-500 flex items-center justify-center mx-auto text-xl">
+                        <i className="fas fa-file-arrow-up"></i>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                          {resumeFile ? resumeFile.name : 'Selecione seu currículo (PDF, DOC ou DOCX)'}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {resumeFile
+                            ? `${(resumeFile.size / (1024 * 1024)).toFixed(2)} MB`
+                            : 'Tamanho máximo: 5 MB'}
+                        </p>
+                      </div>
+                      <div className="flex justify-center gap-3 pt-1">
+                        <label className="cursor-pointer px-5 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 text-xs font-black uppercase tracking-wider hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white transition-all">
+                          {resumeFile ? 'Trocar arquivo' : 'Escolher arquivo'}
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            onChange={handleFileChange}
+                            className="sr-only"
+                          />
+                        </label>
+                        {resumeFile && (
+                          <button
+                            type="button"
+                            onClick={() => setResumeFile(null)}
+                            className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-500 hover:text-red-500 transition-all"
+                          >
+                            Remover
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <textarea
+                      value={resumeText}
+                      onChange={(e) => setResumeText(e.target.value)}
+                      placeholder="Cole aqui suas experiências profissionais, formação e principais habilidades..."
+                      className="w-full h-56 px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none resize-none text-sm font-medium leading-relaxed"
+                    />
+                  )}
+                </div>
+
+                <div className="flex items-start gap-3 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5">
+                  <i className="fas fa-shield-halved text-purple-500 mt-0.5 shrink-0"></i>
+                  <span>
+                    Privacidade: seus dados e currículo serão enviados exclusivamente para a empresa responsável por esta vaga.
+                  </span>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-black py-5 rounded-2xl transition-all flex items-center justify-center gap-3 shadow-xl hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white disabled:opacity-50 disabled:cursor-not-allowed uppercase text-xs tracking-[0.2em]"
+                >
+                  {submitting ? (
+                    <>
+                      <i className="fas fa-spinner animate-spin"></i>
+                      <span>Enviando candidatura...</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-paper-plane"></i>
+                      <span>Enviar Candidatura</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default PublicApplicationPage;
