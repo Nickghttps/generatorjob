@@ -583,7 +583,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       {/* Modal: Vaga */}
       {selectedJob && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
+          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
           onClick={() => setSelectedJob(null)}
         >
           <div

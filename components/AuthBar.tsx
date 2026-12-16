@@ -60,7 +60,21 @@ const AuthBar: React.FC = () => {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-14 w-80 max-w-[90vw] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5 z-50">
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
+          onClick={() => setOpen(false)}
+        >
+        <div
+          className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={() => setOpen(false)}
+            aria-label="Fechar"
+            className="absolute right-3 top-3 h-8 w-8 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-red-500 transition-all text-sm font-black"
+          >
+            ×
+          </button>
           {!company ? (
             <div className="space-y-3">
               <p className="font-black text-sm">{mode === 'login' ? 'Entrar na sua empresa' : 'Criar conta da empresa'}</p>
@@ -96,6 +110,7 @@ const AuthBar: React.FC = () => {
               <button onClick={logout} className="w-full text-xs font-bold text-slate-500 hover:text-red-500">Sair</button>
             </div>
           )}
+        </div>
         </div>
       )}
     </div>
