@@ -85,11 +85,11 @@ const AuthBar: React.FC = () => {
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[80] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
           onClick={() => setOpen(false)}
         >
         <div
-          className="relative w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5"
+          className="relative m-auto w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5"
           onClick={(e) => e.stopPropagation()}
         >
           <button

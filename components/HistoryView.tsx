@@ -267,8 +267,8 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       )}
 
       {showClearConfirm && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in no-print">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl max-w-md w-full shadow-2xl text-center space-y-6">
+        <div className="fixed inset-0 z-[70] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in no-print">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 rounded-3xl max-w-md w-full m-auto shadow-2xl text-center space-y-6">
             <div className="w-16 h-16 rounded-2xl bg-red-500/10 text-red-500 flex items-center justify-center mx-auto text-2xl">
               <i className="fas fa-triangle-exclamation"></i>
             </div>
@@ -583,11 +583,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       {/* Modal: Vaga */}
       {selectedJob && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
+          className="fixed inset-0 z-[60] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
           onClick={() => setSelectedJob(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 w-full max-w-5xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
+            className="m-auto bg-white dark:bg-slate-900 w-full max-w-5xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
@@ -766,11 +766,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       {/* Modal: Análise de Currículo */}
       {selectedAnalysis && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
+          className="fixed inset-0 z-[60] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
           onClick={() => setSelectedAnalysis(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
+            className="m-auto bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
@@ -959,11 +959,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       {/* Modal: Roteiro de Entrevista */}
       {selectedScript && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
+          className="fixed inset-0 z-[60] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
           onClick={() => setSelectedScript(null)}
         >
           <div
-            className="bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
+            className="m-auto bg-white dark:bg-slate-900 w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] overflow-hidden shadow-2xl flex flex-col border border-slate-200 dark:border-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
