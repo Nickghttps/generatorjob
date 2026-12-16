@@ -1,0 +1,40 @@
+# GeneratorJob no Render (plano gratuito)
+# As variáveis abaixo são declaradas só por nome: os valores são
+# preenchidos no painel do Render, nunca neste arquivo.
+services:
+  - type: web
+    name: generatorjob
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VISITOR_TOKEN_SECRET
+        sync: false
+      - key: NTFY_LIMIT_ALERT_URL
+        sync: false
+      - key: DAILY_GLOBAL_JOB_LIMIT
+        value: "30"
+      - key: DAILY_GLOBAL_RESUME_LIMIT
+        value: "50"
+      - key: DAILY_GLOBAL_INTERVIEW_LIMIT
+        value: "30"
+      - key: PUBLIC_APPLY_HOURLY_IP_LIMIT
+        value: "10"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        sync: false

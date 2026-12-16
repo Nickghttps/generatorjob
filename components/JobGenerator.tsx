@@ -441,6 +441,11 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
         </div>
       )}
 
+      {data && !loading && data.aiNotice && (
+        <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/40 px-5 py-4 text-sm font-medium text-amber-800 dark:text-amber-300">
+          <i className="fas fa-triangle-exclamation mr-2"></i>{data.aiNotice}
+        </div>
+      )}
       {data && !loading && (
         <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in job-card">
           <div className="bg-slate-950 p-12 text-white relative">

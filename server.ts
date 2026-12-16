@@ -4,7 +4,24 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
+import { generateAI, AiUnavailableError } from './ai/provider';
+import {
+  templateJobDescription,
+  templateLinkedinPost,
+  templateInterviewScript,
+  ruleBasedResumeAnalysis,
+} from './ai/fallbacks';
+import {
+  createCompany,
+  findCompanyByEmail,
+  findCompanyById,
+  verifyPassword,
+  createSessionToken,
+  parseSessionToken,
+  addHistory,
+  listHistory,
+} from './server-lib/companies';
 import multer from 'multer';
 import { extractText } from 'unpdf';
 import mammoth from 'mammoth';
@@ -346,6 +363,23 @@ const getCookieValue = (req: Request, name: string): string | undefined => {
   return undefined;
 };
 
+const SESSION_COOKIE_NAME = 'gj_session';
+const getSessionCompanyId = (req: Request): string | null =>
+  parseSessionToken(getCookieValue(req, SESSION_COOKIE_NAME));
+
+const setSessionCookie = (req: Request, res: Response, token: string | null) => {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const attrs = [
+    `${SESSION_COOKIE_NAME}=${token ? encodeURIComponent(token) : ''}`,
+    'Path=/',
+    `Max-Age=${token ? 2592000 : 0}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    ...(isHttps ? ['Secure'] : []),
+  ];
+  res.setHeader('Set-Cookie', attrs.join('; '));
+};
+
 const setVisitorCookie = (req: Request, res: Response, token: string) => {
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   const cookieAttrs = [
@@ -538,52 +572,25 @@ const finalizeJobPart = (
   }
 };
 
-// Shared Gemini Client
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    timeout: 20000,
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
-
-const MODELS = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'];
-
+// IA via camada de provedor (ai/provider.ts): Gemini por padrão,
+// outro provedor por variável de ambiente, e fallback sem IA nos
+// endpoints quando o provedor falha/estoura cota.
 async function generateWithFallback(params: {
   contents: any;
   config?: any;
   abortSignal?: AbortSignal;
-}) {
-  let lastError: any = null;
-  for (const model of MODELS) {
-    if (params.abortSignal?.aborted) {
-      const abortErr = new Error('Requisição cancelada pelo usuário.');
-      abortErr.name = 'AbortError';
-      throw abortErr;
-    }
-    try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: params.contents,
-        config: {
-          ...params.config,
-          ...(params.abortSignal ? { abortSignal: params.abortSignal } : {}),
-        },
-      });
-      return response;
-    } catch (err: any) {
-      if (params.abortSignal?.aborted || err?.name === 'AbortError') {
-        throw err;
-      }
-      console.warn(`Attempt with ${model} failed:`, err?.message || err);
-      lastError = err;
-      // Try next model on 503 / 429 / 404
-    }
-  }
-  throw lastError || new Error('Não foi possível gerar resposta dos modelos de IA.');
+}): Promise<{ text: string }> {
+  const text = await generateAI({
+    contents: params.contents,
+    responseSchema: params.config?.responseSchema,
+    temperature: params.config?.temperature,
+    abortSignal: params.abortSignal,
+  });
+  return { text };
 }
+
+const AI_FALLBACK_NOTICE =
+  'A IA está indisponível no momento, então este resultado foi gerado automaticamente sem IA (modelo pronto/regras). Revise antes de usar.';
 
 const cleanJson = (text: string): string => {
   let cleaned = text.trim();
@@ -643,6 +650,9 @@ app.post('/api/jobs/generate', async (req: Request, res: Response) => {
     const cleanSalary = String(salary || '').trim();
     const cleanWorkModel = String(workModel || '').trim();
 
+    let parsed: any;
+    let usedAiFallback = false;
+    try {
     const response = await generateWithFallback({
       abortSignal: abortController.signal,
       contents: `Gere uma descrição de vaga estruturada em Português usando EXCLUSIVAMENTE as informações fornecidas no formulário abaixo.
@@ -682,7 +692,17 @@ DADOS DO FORMULÁRIO:
       },
     });
 
-    const parsed = JSON.parse(cleanJson(response.text || '{}'));
+    parsed = JSON.parse(cleanJson(response.text || '{}'));
+    } catch (aiErr: any) {
+      if (abortController.signal.aborted || aiErr?.name === 'AbortError') throw aiErr;
+      console.warn('IA indisponível, usando template de vaga:', aiErr?.message || aiErr);
+      parsed = templateJobDescription({
+        title: cleanTitle, seniority: cleanSeniority, companyName: cleanCompanyName,
+        companyInfo: cleanCompanyInfo, keywords: cleanKeywords,
+        location: cleanLocation, salary: cleanSalary, workModel: cleanWorkModel,
+      });
+      usedAiFallback = true;
+    }
     if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'description', true);
 
     const finalTitle = parsed.title || cleanTitle;
@@ -727,7 +747,17 @@ DADOS DO FORMULÁRIO:
     };
     scheduleApplicationsSave();
 
+    const companyId = getSessionCompanyId(req);
+    if (companyId) {
+      addHistory(companyId, 'job', finalTitle, {
+        publicId, title: finalTitle, seniority: finalSeniority, department,
+        summary, responsibilities, requirements, niceToHave, benefits,
+        generatedBy: usedAiFallback ? 'template' : 'ai',
+      }).catch((e) => console.warn('Falha ao salvar histórico:', e?.message || e));
+    }
+
     return res.json({
+      ...(usedAiFallback ? { generatedBy: 'template', aiNotice: AI_FALLBACK_NOTICE } : { generatedBy: 'ai' }),
       publicId,
       title: finalTitle,
       seniority: finalSeniority,
@@ -883,16 +913,26 @@ DADOS DO FORMULÁRIO DA VAGA:
 
     const sanitizedPost = sanitizePlainTextPost(response.text || '', jobLink || undefined);
     if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'post', true);
-    return res.json({ post: sanitizedPost });
+    return res.json({ post: sanitizedPost, generatedBy: 'ai' });
   } catch (error: any) {
-    if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'post', false);
     if (abortController.signal.aborted || error?.name === 'AbortError') {
+      if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'post', false);
       return res.status(499).end();
     }
-    console.error('Error generating LinkedIn post:', error);
-    return res.status(500).json({
-      error: error?.message || 'Falha ao gerar post para LinkedIn',
+    console.warn('IA indisponível, usando template de post:', error?.message || error);
+    if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'post', true);
+    const { form, job } = req.body || {};
+    const post = templateLinkedinPost({
+      title: String(form?.title ?? job?.title ?? 'Vaga aberta'),
+      seniority: String(form?.seniority ?? job?.seniority ?? ''),
+      companyName: String(form?.companyName ?? job?.companyName ?? ''),
+      keywords: String(form?.keywords ?? job?.keywords ?? ''),
+      location: String(form?.location ?? job?.location ?? ''),
+      salary: String(form?.salary ?? job?.salary ?? ''),
+      workModel: String(form?.workModel ?? job?.workModel ?? ''),
+      jobLink: String(form?.jobLink ?? job?.jobLink ?? '') || undefined,
     });
+    return res.json({ post, generatedBy: 'template', aiNotice: AI_FALLBACK_NOTICE });
   }
 });
 
@@ -922,7 +962,9 @@ ${params.jobText}`;
       ]
     : `${promptHeader}\n\nCURRÍCULO DO CANDIDATO:\n${params.resumeText || ''}`;
 
-  const response = await generateWithFallback({
+  let response: { text: string };
+  try {
+    response = await generateWithFallback({
     contents,
     config: {
       temperature: 0.2,
@@ -964,8 +1006,18 @@ ${params.jobText}`;
     },
   });
 
+  } catch (aiErr: any) {
+    if (!params.resumeText) throw aiErr;
+    console.warn('IA indisponível, usando análise por regras:', aiErr?.message || aiErr);
+    return {
+      ...ruleBasedResumeAnalysis(params.jobText, params.resumeText),
+      generatedBy: 'rules' as const,
+      aiNotice: AI_FALLBACK_NOTICE,
+    };
+  }
   const parsed = JSON.parse(cleanJson(response.text || '{}'));
   return {
+    generatedBy: 'ai' as const,
     matchPercentage:
       typeof parsed.matchPercentage === 'number'
         ? Math.max(0, Math.min(100, Math.round(parsed.matchPercentage)))
@@ -1019,6 +1071,11 @@ app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
       jobText: String(jobText),
       resumeText: String(resumeText),
     });
+    const companyId = getSessionCompanyId(req);
+    if (companyId) {
+      addHistory(companyId, 'analysis', `Análise de currículo (${analysis.matchPercentage}%)`, analysis)
+        .catch((e) => console.warn('Falha ao salvar histórico:', e?.message || e));
+    }
     notifyVisitorLimitOnce(visitorRecord, 'resumes');
     notifyDailyLimitOnce(daily, 'resumes');
     return res.json(analysis);
@@ -1249,7 +1306,7 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
 
     let status: 'processed' | 'pending' = 'pending';
     let pendingReason: 'trial_limit' | 'daily_limit' | 'error' | undefined;
-    let analysis = {
+    let analysis: any = {
       matchPercentage: 0,
       strengths: [] as string[],
       gaps: [] as string[],
@@ -1428,17 +1485,86 @@ Para cada pergunta, explique a intenção do entrevistador e o que se espera de 
 
     const parsed = JSON.parse(cleanJson(response.text || '{}'));
     notifyDailyLimitOnce(daily, 'interviews');
-    return res.json(parsed);
+    return res.json({ ...parsed, generatedBy: 'ai' });
   } catch (error: any) {
-    if (reservedDaily) {
-      const daily = getDailyRecord();
-      daily.interviewsUsed = Math.max(0, daily.interviewsUsed - 1);
-      scheduleStoreSave();
-    }
-    console.error('Error generating interview script:', error);
-    return res.status(500).json({
-      error: error?.message || 'Falha ao gerar roteiro de entrevista',
+    console.warn('IA indisponível, usando roteiro modelo:', error?.message || error);
+    notifyDailyLimitOnce(daily, 'interviews');
+    return res.json({
+      ...templateInterviewScript(String(role), focus ? String(focus) : undefined),
+      generatedBy: 'template',
+      aiNotice: AI_FALLBACK_NOTICE,
     });
+  }
+});
+
+// ---- Conta da empresa (login simples) + histórico isolado ----
+const publicCompany = (c: { id: string; email: string; companyName: string }) => ({
+  id: c.id, email: c.email, companyName: c.companyName,
+});
+
+app.post('/api/auth/register', async (req: Request, res: Response) => {
+  try {
+    const { email, password, companyName } = req.body || {};
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email))) {
+      return res.status(400).json({ error: 'Informe um e-mail válido.' });
+    }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres.' });
+    }
+    if (!companyName || !String(companyName).trim()) {
+      return res.status(400).json({ error: 'Informe o nome da empresa.' });
+    }
+    if (await findCompanyByEmail(String(email))) {
+      return res.status(409).json({ error: 'Já existe uma conta com esse e-mail. Faça login.' });
+    }
+    const company = await createCompany(String(email), String(companyName), String(password));
+    setSessionCookie(req, res, createSessionToken(company.id));
+    return res.status(201).json({ company: publicCompany(company) });
+  } catch (err: any) {
+    console.error('Erro no cadastro:', err);
+    return res.status(500).json({ error: 'Não foi possível criar a conta agora.' });
+  }
+});
+
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body || {};
+    const company = email ? await findCompanyByEmail(String(email)) : null;
+    if (!company || !verifyPassword(String(password || ''), company.passwordHash)) {
+      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+    }
+    setSessionCookie(req, res, createSessionToken(company.id));
+    return res.json({ company: publicCompany(company) });
+  } catch (err: any) {
+    console.error('Erro no login:', err);
+    return res.status(500).json({ error: 'Não foi possível entrar agora.' });
+  }
+});
+
+app.post('/api/auth/logout', (req: Request, res: Response) => {
+  setSessionCookie(req, res, null);
+  return res.json({ ok: true });
+});
+
+app.get('/api/auth/me', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.json({ company: null });
+  const company = await findCompanyById(companyId).catch(() => null);
+  return res.json({ company: company ? publicCompany(company) : null });
+});
+
+// Histórico somente da própria empresa logada.
+app.get('/api/history', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.status(401).json({ error: 'Faça login para ver seu histórico.' });
+  try {
+    const items = await listHistory(companyId);
+    return res.json({ items });
+  } catch (err: any) {
+    console.error('Erro ao listar histórico:', err);
+    return res.status(500).json({ error: 'Não foi possível carregar o histórico.' });
   }
 });
 
@@ -1452,9 +1578,18 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
+    const distDir = path.resolve(__dirname, 'dist');
+    // Página inicial profissional em "/" e o aplicativo em "/app".
+    // As rotas /api/* e /candidatura/:id continuam como antes.
+    app.get('/', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'landing.html'));
+    });
+    app.get('/app', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+    app.use(express.static(distDir));
     app.use((_req: Request, res: Response) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+      res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 

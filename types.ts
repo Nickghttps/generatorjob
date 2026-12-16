@@ -29,6 +29,8 @@ export interface JobDescription {
   location?: string;
   salary?: string;
   workModel?: string;
+  generatedBy?: 'ai' | 'template' | 'rules';
+  aiNotice?: string;
 }
 
 export interface PublicJobInfo {
@@ -45,6 +47,8 @@ export interface AnalysisResult {
   evidenceExcerpts?: string[];
   recommendation: string;
   suggestedQuestions: string[];
+  generatedBy?: 'ai' | 'template' | 'rules';
+  aiNotice?: string;
 }
 
 export interface CandidateAnalysis extends AnalysisResult {

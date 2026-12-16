@@ -7,6 +7,7 @@ import ResumeAnalyzer from './components/ResumeAnalyzer';
 import InterviewPrep from './components/InterviewPrep';
 import HistoryView from './components/HistoryView';
 import PublicApplicationPage from './components/PublicApplicationPage';
+import AuthBar from './components/AuthBar';
 
 const getPublicApplicationId = (): string | null => {
   if (typeof window === 'undefined') return null;
@@ -131,6 +132,8 @@ const App: React.FC = () => {
               </div>
 
               <div className="w-px h-8 bg-slate-200 dark:bg-slate-800 mx-2 hidden sm:block"></div>
+
+              <AuthBar />
 
               <button 
                 onClick={toggleTheme}
