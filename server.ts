@@ -15,6 +15,7 @@ import {
 import {
   createCompany,
   findCompanyByEmail,
+  findOrCreateCompanyByGoogleEmail,
   findCompanyById,
   verifyPassword,
   createSessionToken,
@@ -22,6 +23,14 @@ import {
   addHistory,
   listHistory,
 } from './server-lib/companies';
+import {
+  isGoogleAuthConfigured,
+  googleRedirectUri,
+  createOAuthState,
+  parseOAuthStateCookie,
+  buildGoogleAuthUrl,
+  exchangeCodeForProfile,
+} from './server-lib/google-auth';
 import multer from 'multer';
 import { extractText } from 'unpdf';
 import mammoth from 'mammoth';
@@ -377,7 +386,9 @@ const setSessionCookie = (req: Request, res: Response, token: string | null) => 
     'SameSite=Lax',
     ...(isHttps ? ['Secure'] : []),
   ];
-  res.setHeader('Set-Cookie', attrs.join('; '));
+  // append: permite mais de um cookie na mesma resposta (ex.: sessão +
+  // limpeza do cookie de state do login com Google).
+  res.append('Set-Cookie', attrs.join('; '));
 };
 
 const setVisitorCookie = (req: Request, res: Response, token: string) => {
@@ -1552,6 +1563,65 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
   if (!companyId) return res.json({ company: null });
   const company = await findCompanyById(companyId).catch(() => null);
   return res.json({ company: company ? publicCompany(company) : null });
+});
+
+// ---- Login com Google (OAuth 2.0 / OpenID Connect) ----
+// Sem GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET, o botão some da tela e
+// estas rotas respondem com aviso amigável, sem quebrar o site.
+const OAUTH_STATE_COOKIE_NAME = 'gj_oauth_state';
+
+app.get('/api/auth/providers', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ google: isGoogleAuthConfigured() });
+});
+
+const setOAuthStateCookie = (req: Request, res: Response, value: string | null) => {
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const attrs = [
+    `${OAUTH_STATE_COOKIE_NAME}=${value ? encodeURIComponent(value) : ''}`,
+    'Path=/auth',
+    `Max-Age=${value ? 600 : 0}`,
+    'HttpOnly',
+    'SameSite=Lax',
+    ...(isHttps ? ['Secure'] : []),
+  ];
+  res.append('Set-Cookie', attrs.join('; '));
+};
+
+app.get('/auth/google', (req: Request, res: Response) => {
+  if (!isGoogleAuthConfigured()) {
+    return res.redirect('/app?auth_error=google_nao_configurado');
+  }
+  const { data, cookieValue } = createOAuthState();
+  setOAuthStateCookie(req, res, cookieValue);
+  return res.redirect(buildGoogleAuthUrl(googleRedirectUri(req), data));
+});
+
+app.get('/auth/google/callback', async (req: Request, res: Response) => {
+  const fail = (code: string) => {
+    setOAuthStateCookie(req, res, null);
+    return res.redirect(`/app?auth_error=${code}`);
+  };
+  try {
+    if (!isGoogleAuthConfigured()) return fail('google_nao_configurado');
+    if (req.query.error) return fail('google_cancelado');
+    const saved = parseOAuthStateCookie(getCookieValue(req, OAUTH_STATE_COOKIE_NAME));
+    const state = String(req.query.state || '');
+    const code = String(req.query.code || '');
+    if (!saved || !state || state !== saved.state || !code) {
+      return fail('google_sessao_invalida');
+    }
+    const profile = await exchangeCodeForProfile(code, googleRedirectUri(req), saved.nonce);
+    // Mesma empresa pelo e-mail verificado: conta Google e conta
+    // e-mail/senha com o mesmo e-mail compartilham o histórico.
+    const company = await findOrCreateCompanyByGoogleEmail(profile.email, profile.name);
+    setOAuthStateCookie(req, res, null);
+    setSessionCookie(req, res, createSessionToken(company.id));
+    return res.redirect('/app?auth=google_ok');
+  } catch (err: any) {
+    console.error('Erro no login com Google:', err?.message || err);
+    return fail('google_falhou');
+  }
 });
 
 // Histórico somente da própria empresa logada.

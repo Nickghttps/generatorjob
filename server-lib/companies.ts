@@ -175,6 +175,32 @@ export async function createCompany(email: string, companyName: string, password
   return company;
 }
 
+// Login com Google: mesma empresa pelo e-mail verificado. Se já existe
+// conta (criada com e-mail/senha ou Google), retorna ela, sem duplicar
+// histórico. Se não existe, cria com senha aleatória inutilizável
+// (a pessoa entra pelo Google; pode definir senha depois, se um dia
+// houver esse fluxo).
+export async function findOrCreateCompanyByGoogleEmail(
+  email: string,
+  displayName: string
+): Promise<Company> {
+  const existing = await findCompanyByEmail(email);
+  if (existing) return existing;
+  const fallbackName = email.split('@')[0] || 'Minha empresa';
+  try {
+    return await createCompany(
+      email,
+      displayName.trim() || fallbackName,
+      crypto.randomBytes(32).toString('hex')
+    );
+  } catch (err) {
+    // Corrida entre dois logins simultâneos: a outra criação venceu.
+    const winner = await findCompanyByEmail(email);
+    if (winner) return winner;
+    throw err;
+  }
+}
+
 export async function addHistory(companyId: string, kind: 'job' | 'analysis', title: string, payload: any): Promise<void> {
   const item: HistoryItem = {
     id: crypto.randomUUID(),

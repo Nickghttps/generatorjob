@@ -40,3 +40,9 @@ services:
         sync: false
       - key: SESSION_SECRET
         sync: false
+      # Login com Google: credencial OAuth criada no Google Cloud
+      # Console; valores colados no painel do Render, nunca aqui.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
