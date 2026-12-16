@@ -40,6 +40,14 @@ const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
         </div>
       </div>
 
+      <div className="rounded-2xl bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300 space-y-1">
+        <p className="font-black text-slate-900 dark:text-white">Planos, sem letra miúda:</p>
+        <p>Avulso: R$ 29 por vaga, até 30 análises de currículo.</p>
+        <p>Essencial: R$ 49/mês, 5 vagas e 100 análises por mês.</p>
+        <p>Profissional: R$ 99/mês, 15 vagas, 300 análises e roteiros de entrevista.</p>
+        <p>Cliente fundador paga metade nos 3 primeiros meses.</p>
+      </div>
+
       <div className="flex flex-wrap gap-3 pt-1">
         <a
           href="https://wa.me/5532991404161"
