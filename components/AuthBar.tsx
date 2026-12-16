@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Company { id: string; email: string; companyName: string }
 interface HistoryItem { id: string; kind: 'job' | 'analysis'; title: string; createdAt: number; payload: any }
@@ -83,9 +84,9 @@ const AuthBar: React.FC = () => {
         <span className="hidden sm:inline">{company ? company.companyName : 'Entrar'}</span>
       </button>
 
-      {open && (
+      {open && createPortal(
         <div
-          className="fixed inset-0 z-[80] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-fade-in"
           onClick={() => setOpen(false)}
         >
         <div
@@ -156,8 +157,7 @@ const AuthBar: React.FC = () => {
             </div>
           )}
         </div>
-        </div>
-      )}
+        </div>, document.body)}
     </div>
   );
 };

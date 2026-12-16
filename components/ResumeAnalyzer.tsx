@@ -626,7 +626,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
       {/* Painel de Detalhes do Candidato */}
       {selectedCandidate && (
         <div
-          className="fixed inset-0 z-[60] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
+          className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
           onClick={() => setSelectedCandidate(null)}
         >
           <div
