@@ -11,6 +11,9 @@ import {
   templateLinkedinPost,
   templateInterviewScript,
   ruleBasedResumeAnalysis,
+  aiFallbackNotice,
+  normalizeLang,
+  type Lang,
 } from './ai/fallbacks';
 import {
   createCompany,
@@ -45,6 +48,245 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(express.json({ limit: '10mb' }));
+
+// ---- Internacionalização (pt-BR, pt-PT, en, es) ----
+// Idioma da requisição, nesta ordem: body.lang, header 'x-lang',
+// cookie 'generatorjob_lang' (gravado pelo seletor de idioma do front).
+// Qualquer valor fora da lista cai no padrão pt-BR.
+const resolveLang = (req: Request): Lang => {
+  const fromBody = (req.body as any)?.lang;
+  if (typeof fromBody === 'string' && normalizeLang(fromBody) === fromBody) return fromBody as Lang;
+  const fromHeader = req.get('x-lang');
+  if (typeof fromHeader === 'string' && normalizeLang(fromHeader) === fromHeader) return fromHeader as Lang;
+  const cookieHeader = req.headers.cookie || '';
+  for (const part of cookieHeader.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    if (part.slice(0, eqIdx).trim() === 'generatorjob_lang') {
+      let value = part.slice(eqIdx + 1).trim();
+      try { value = decodeURIComponent(value); } catch { /* mantém cru */ }
+      if (normalizeLang(value) === value) return value as Lang;
+    }
+  }
+  return 'pt-BR';
+};
+
+// Nome do idioma por extenso para instruir a IA sobre o idioma de saída.
+const LANG_OUTPUT_NAME: Record<Lang, string> = {
+  'pt-BR': 'português brasileiro (pt-BR)',
+  'pt-PT': 'português europeu, de Portugal (pt-PT) — use vocabulário europeu (equipa, telemóvel, ecrã, candidatar-se, "estamos a contratar") e evite brasileirismos e o gerúndio',
+  en: 'English (en)',
+  es: 'español (es)',
+};
+
+const langInstruction = (lang: Lang): string =>
+  `IDIOMA DE SAÍDA OBRIGATÓRIO: escreva TODO o conteúdo gerado em ${LANG_OUTPUT_NAME[lang]}, mesmo que os dados fornecidos estejam em outro idioma. Não traduza nomes próprios (empresa, pessoa) nem termos técnicos consagrados.`;
+
+type MsgKey =
+  | 'invalidBatch' | 'trialJobs' | 'dailyJobs' | 'titleRequired' | 'jobGenerateFailed'
+  | 'jobDataRequired' | 'jobAndResumeRequired' | 'trialResumes' | 'dailyResumes'
+  | 'resumeAnalyzeFailed' | 'fileTooLarge' | 'uploadProcessFailed' | 'emptyFile'
+  | 'unsupportedFormat' | 'fileContentMismatch' | 'docxExtractFailed' | 'docExtractFailed'
+  | 'jobNotFound' | 'jobNotFoundOrInvalid' | 'tooManyApplications' | 'fullNameRequired'
+  | 'contactRequired' | 'invalidResumeFile' | 'sendResumeOrPaste'
+  | 'pendingTrial' | 'pendingDaily' | 'pendingError' | 'applicationReceived'
+  | 'applicationSendFailed' | 'applicationNotFound' | 'roleRequired' | 'dailyInterviews'
+  | 'invalidEmail' | 'passwordMin' | 'companyNameRequired' | 'accountExists'
+  | 'registerFailed' | 'invalidCredentials' | 'loginFailed'
+  | 'historyLoginRequired' | 'historyLoadFailed' | 'applyHere' | 'historyAnalysisTitle';
+
+const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
+  'pt-BR': {
+    invalidBatch: 'Sessão de geração inválida para este visitante.',
+    trialJobs: 'Seu teste gratuito para geração de vagas terminou.',
+    dailyJobs: 'O limite diário global de geração de vagas foi atingido para proteger a cota da API.',
+    titleRequired: 'Título do cargo é obrigatório',
+    jobGenerateFailed: 'Falha ao gerar descrição da vaga com IA',
+    jobDataRequired: 'Dados da vaga são obrigatórios',
+    jobAndResumeRequired: 'Descrição da vaga e currículo são obrigatórios',
+    trialResumes: 'Seu teste gratuito para análise de currículos terminou.',
+    dailyResumes: 'O limite diário global de análises foi atingido para proteger a cota da API.',
+    resumeAnalyzeFailed: 'Falha ao analisar currículo',
+    fileTooLarge: 'O arquivo de currículo deve ter no máximo 5 MB.',
+    uploadProcessFailed: 'Não foi possível processar o arquivo enviado. Use PDF, DOC ou DOCX até 5 MB.',
+    emptyFile: 'O arquivo enviado está vazio.',
+    unsupportedFormat: 'Formato não suportado. Envie um arquivo PDF, DOC ou DOCX.',
+    fileContentMismatch: 'O conteúdo do arquivo não corresponde ao formato esperado (PDF, DOC ou DOCX).',
+    docxExtractFailed: 'Não foi possível extrair texto legível do arquivo DOCX. Tente colar o texto do currículo.',
+    docExtractFailed: 'Não foi possível extrair texto legível do arquivo DOC. Tente salvar como PDF/DOCX ou colar o texto.',
+    jobNotFound: 'Vaga não encontrada.',
+    jobNotFoundOrInvalid: 'Vaga não encontrada ou link inválido.',
+    tooManyApplications: 'Muitas candidaturas enviadas deste endereço recentemente. Tente novamente mais tarde.',
+    fullNameRequired: 'Informe seu nome completo.',
+    contactRequired: 'Informe um WhatsApp (com DDD) ou e-mail válido para contato.',
+    invalidResumeFile: 'Arquivo de currículo inválido.',
+    sendResumeOrPaste: 'Envie um arquivo de currículo (PDF, DOC ou DOCX até 5 MB) ou cole o texto completo do seu currículo.',
+    pendingTrial: 'Candidatura recebida, aguardando análise porque o limite de análises do teste gratuito terminou.',
+    pendingDaily: 'Candidatura recebida, aguardando análise porque o limite diário global foi atingido.',
+    pendingError: 'Candidatura recebida, aguardando análise após instabilidade temporária no processamento.',
+    applicationReceived: 'Candidatura recebida com sucesso!',
+    applicationSendFailed: 'Ocorreu um erro ao enviar sua candidatura. Tente novamente em instantes.',
+    applicationNotFound: 'Candidatura não encontrada.',
+    roleRequired: 'Cargo é obrigatório',
+    dailyInterviews: 'O limite diário global de roteiros foi atingido para proteger a cota da API.',
+    invalidEmail: 'Informe um e-mail válido.',
+    passwordMin: 'A senha precisa ter pelo menos 8 caracteres.',
+    companyNameRequired: 'Informe o nome da empresa.',
+    accountExists: 'Já existe uma conta com esse e-mail. Faça login.',
+    registerFailed: 'Não foi possível criar a conta agora.',
+    invalidCredentials: 'E-mail ou senha incorretos.',
+    loginFailed: 'Não foi possível entrar agora.',
+    historyLoginRequired: 'Faça login para ver seu histórico.',
+    historyLoadFailed: 'Não foi possível carregar o histórico.',
+    applyHere: 'Candidate-se',
+    historyAnalysisTitle: 'Análise de currículo',
+  },
+  'pt-PT': {
+    invalidBatch: 'Sessão de geração inválida para este visitante.',
+    trialJobs: 'O seu teste gratuito para geração de vagas terminou.',
+    dailyJobs: 'O limite diário global de geração de vagas foi atingido para proteger a quota da API.',
+    titleRequired: 'O título do cargo é obrigatório',
+    jobGenerateFailed: 'Falha ao gerar a descrição da vaga com IA',
+    jobDataRequired: 'Os dados da vaga são obrigatórios',
+    jobAndResumeRequired: 'A descrição da vaga e o currículo são obrigatórios',
+    trialResumes: 'O seu teste gratuito para análise de currículos terminou.',
+    dailyResumes: 'O limite diário global de análises foi atingido para proteger a quota da API.',
+    resumeAnalyzeFailed: 'Falha ao analisar o currículo',
+    fileTooLarge: 'O ficheiro do currículo deve ter no máximo 5 MB.',
+    uploadProcessFailed: 'Não foi possível processar o ficheiro enviado. Utilize PDF, DOC ou DOCX até 5 MB.',
+    emptyFile: 'O ficheiro enviado está vazio.',
+    unsupportedFormat: 'Formato não suportado. Envie um ficheiro PDF, DOC ou DOCX.',
+    fileContentMismatch: 'O conteúdo do ficheiro não corresponde ao formato esperado (PDF, DOC ou DOCX).',
+    docxExtractFailed: 'Não foi possível extrair texto legível do ficheiro DOCX. Tente colar o texto do currículo.',
+    docExtractFailed: 'Não foi possível extrair texto legível do ficheiro DOC. Tente guardar como PDF/DOCX ou colar o texto.',
+    jobNotFound: 'Vaga não encontrada.',
+    jobNotFoundOrInvalid: 'Vaga não encontrada ou ligação inválida.',
+    tooManyApplications: 'Muitas candidaturas enviadas deste endereço recentemente. Tente novamente mais tarde.',
+    fullNameRequired: 'Indique o seu nome completo.',
+    contactRequired: 'Indique um WhatsApp (com indicativo) ou e-mail válido para contacto.',
+    invalidResumeFile: 'Ficheiro de currículo inválido.',
+    sendResumeOrPaste: 'Envie um ficheiro de currículo (PDF, DOC ou DOCX até 5 MB) ou cole o texto completo do seu currículo.',
+    pendingTrial: 'Candidatura recebida, a aguardar análise porque o limite de análises do teste gratuito terminou.',
+    pendingDaily: 'Candidatura recebida, a aguardar análise porque o limite diário global foi atingido.',
+    pendingError: 'Candidatura recebida, a aguardar análise após instabilidade temporária no processamento.',
+    applicationReceived: 'Candidatura recebida com sucesso!',
+    applicationSendFailed: 'Ocorreu um erro ao enviar a sua candidatura. Tente novamente dentro de instantes.',
+    applicationNotFound: 'Candidatura não encontrada.',
+    roleRequired: 'O cargo é obrigatório',
+    dailyInterviews: 'O limite diário global de guiões foi atingido para proteger a quota da API.',
+    invalidEmail: 'Indique um e-mail válido.',
+    passwordMin: 'A palavra-passe precisa de ter pelo menos 8 caracteres.',
+    companyNameRequired: 'Indique o nome da empresa.',
+    accountExists: 'Já existe uma conta com esse e-mail. Inicie sessão.',
+    registerFailed: 'Não foi possível criar a conta agora.',
+    invalidCredentials: 'E-mail ou palavra-passe incorretos.',
+    loginFailed: 'Não foi possível iniciar sessão agora.',
+    historyLoginRequired: 'Inicie sessão para ver o seu histórico.',
+    historyLoadFailed: 'Não foi possível carregar o histórico.',
+    applyHere: 'Candidate-se',
+    historyAnalysisTitle: 'Análise de currículo',
+  },
+  en: {
+    invalidBatch: 'Invalid generation session for this visitor.',
+    trialJobs: 'Your free trial for job generation has ended.',
+    dailyJobs: 'The global daily limit for job generation has been reached to protect the API quota.',
+    titleRequired: 'Job title is required',
+    jobGenerateFailed: 'Failed to generate the job description with AI',
+    jobDataRequired: 'Job details are required',
+    jobAndResumeRequired: 'Job description and resume are required',
+    trialResumes: 'Your free trial for resume analysis has ended.',
+    dailyResumes: 'The global daily limit for analyses has been reached to protect the API quota.',
+    resumeAnalyzeFailed: 'Failed to analyze the resume',
+    fileTooLarge: 'The resume file must be at most 5 MB.',
+    uploadProcessFailed: 'Could not process the uploaded file. Use a PDF, DOC or DOCX up to 5 MB.',
+    emptyFile: 'The uploaded file is empty.',
+    unsupportedFormat: 'Unsupported format. Please upload a PDF, DOC or DOCX file.',
+    fileContentMismatch: 'The file content does not match the expected format (PDF, DOC or DOCX).',
+    docxExtractFailed: 'Could not extract readable text from the DOCX file. Try pasting the resume text instead.',
+    docExtractFailed: 'Could not extract readable text from the DOC file. Try saving it as PDF/DOCX or pasting the text.',
+    jobNotFound: 'Job not found.',
+    jobNotFoundOrInvalid: 'Job not found or invalid link.',
+    tooManyApplications: 'Too many applications sent from this address recently. Please try again later.',
+    fullNameRequired: 'Please enter your full name.',
+    contactRequired: 'Please enter a WhatsApp number (with area code) or a valid contact email.',
+    invalidResumeFile: 'Invalid resume file.',
+    sendResumeOrPaste: 'Upload a resume file (PDF, DOC or DOCX up to 5 MB) or paste the full text of your resume.',
+    pendingTrial: 'Application received, awaiting analysis because the free-trial analysis limit has ended.',
+    pendingDaily: 'Application received, awaiting analysis because the global daily limit has been reached.',
+    pendingError: 'Application received, awaiting analysis after a temporary processing issue.',
+    applicationReceived: 'Application received successfully!',
+    applicationSendFailed: 'An error occurred while sending your application. Please try again in a moment.',
+    applicationNotFound: 'Application not found.',
+    roleRequired: 'Role is required',
+    dailyInterviews: 'The global daily limit for interview scripts has been reached to protect the API quota.',
+    invalidEmail: 'Please enter a valid email.',
+    passwordMin: 'The password must be at least 8 characters long.',
+    companyNameRequired: 'Please enter the company name.',
+    accountExists: 'An account with this email already exists. Please sign in.',
+    registerFailed: 'Could not create the account right now.',
+    invalidCredentials: 'Incorrect email or password.',
+    loginFailed: 'Could not sign in right now.',
+    historyLoginRequired: 'Sign in to see your history.',
+    historyLoadFailed: 'Could not load your history.',
+    applyHere: 'Apply here',
+    historyAnalysisTitle: 'Resume analysis',
+  },
+  es: {
+    invalidBatch: 'Sesión de generación no válida para este visitante.',
+    trialJobs: 'Tu prueba gratuita para generar vacantes ha terminado.',
+    dailyJobs: 'Se alcanzó el límite diario global de generación de vacantes para proteger la cuota de la API.',
+    titleRequired: 'El título del puesto es obligatorio',
+    jobGenerateFailed: 'No se pudo generar la descripción de la vacante con IA',
+    jobDataRequired: 'Los datos de la vacante son obligatorios',
+    jobAndResumeRequired: 'La descripción de la vacante y el currículum son obligatorios',
+    trialResumes: 'Tu prueba gratuita para análisis de currículums ha terminado.',
+    dailyResumes: 'Se alcanzó el límite diario global de análisis para proteger la cuota de la API.',
+    resumeAnalyzeFailed: 'No se pudo analizar el currículum',
+    fileTooLarge: 'El archivo del currículum debe tener como máximo 5 MB.',
+    uploadProcessFailed: 'No se pudo procesar el archivo enviado. Usa PDF, DOC o DOCX de hasta 5 MB.',
+    emptyFile: 'El archivo enviado está vacío.',
+    unsupportedFormat: 'Formato no compatible. Envía un archivo PDF, DOC o DOCX.',
+    fileContentMismatch: 'El contenido del archivo no corresponde al formato esperado (PDF, DOC o DOCX).',
+    docxExtractFailed: 'No se pudo extraer texto legible del archivo DOCX. Prueba pegando el texto del currículum.',
+    docExtractFailed: 'No se pudo extraer texto legible del archivo DOC. Prueba guardándolo como PDF/DOCX o pegando el texto.',
+    jobNotFound: 'Vacante no encontrada.',
+    jobNotFoundOrInvalid: 'Vacante no encontrada o enlace no válido.',
+    tooManyApplications: 'Se enviaron demasiadas candidaturas desde esta dirección recientemente. Inténtalo de nuevo más tarde.',
+    fullNameRequired: 'Indica tu nombre completo.',
+    contactRequired: 'Indica un WhatsApp (con código de área) o un correo de contacto válido.',
+    invalidResumeFile: 'Archivo de currículum no válido.',
+    sendResumeOrPaste: 'Envía un archivo de currículum (PDF, DOC o DOCX de hasta 5 MB) o pega el texto completo de tu currículum.',
+    pendingTrial: 'Candidatura recibida, en espera de análisis porque terminó el límite de análisis de la prueba gratuita.',
+    pendingDaily: 'Candidatura recibida, en espera de análisis porque se alcanzó el límite diario global.',
+    pendingError: 'Candidatura recibida, en espera de análisis tras una inestabilidad temporal en el procesamiento.',
+    applicationReceived: '¡Candidatura recibida con éxito!',
+    applicationSendFailed: 'Ocurrió un error al enviar tu candidatura. Inténtalo de nuevo en unos instantes.',
+    applicationNotFound: 'Candidatura no encontrada.',
+    roleRequired: 'El puesto es obligatorio',
+    dailyInterviews: 'Se alcanzó el límite diario global de guiones para proteger la cuota de la API.',
+    invalidEmail: 'Indica un correo válido.',
+    passwordMin: 'La contraseña debe tener al menos 8 caracteres.',
+    companyNameRequired: 'Indica el nombre de la empresa.',
+    accountExists: 'Ya existe una cuenta con ese correo. Inicia sesión.',
+    registerFailed: 'No se pudo crear la cuenta ahora.',
+    invalidCredentials: 'Correo o contraseña incorrectos.',
+    loginFailed: 'No se pudo iniciar sesión ahora.',
+    historyLoginRequired: 'Inicia sesión para ver tu historial.',
+    historyLoadFailed: 'No se pudo cargar el historial.',
+    applyHere: 'Postúlate aquí',
+    historyAnalysisTitle: 'Análisis de currículum',
+  },
+};
+
+const msg = (lang: Lang, key: MsgKey): string => MESSAGES[lang][key];
+
+const DEFAULT_SENIORITY: Record<Lang, string> = {
+  'pt-BR': 'Pleno',
+  'pt-PT': 'Pleno',
+  en: 'Mid-level',
+  es: 'Nivel medio',
+};
+
 
 // Trial Mode & Global Daily Quota Store
 const VISITOR_MAX_JOBS = 3;
@@ -475,7 +717,8 @@ const reserveJobSlot = (
   visitorId: string,
   visitor: VisitorUsageRecord,
   rawBatchId: unknown,
-  part: 'description' | 'post'
+  part: 'description' | 'post',
+  lang: Lang = 'pt-BR'
 ):
   | { ok: true; batchKey: string }
   | { ok: false; status: number; code: 'TRIAL_LIMIT_REACHED' | 'DAILY_LIMIT_REACHED' | 'INVALID_BATCH'; error: string } => {
@@ -492,7 +735,7 @@ const reserveJobSlot = (
           ok: false,
           status: 403,
           code: 'INVALID_BATCH',
-          error: 'Sessão de geração inválida para este visitante.',
+          error: msg(lang, 'invalidBatch'),
         };
       }
       if (part === 'description' && !existing.hasDescription) {
@@ -512,7 +755,7 @@ const reserveJobSlot = (
       ok: false,
       status: 429,
       code: 'TRIAL_LIMIT_REACHED',
-      error: 'Seu teste gratuito para geração de vagas terminou.',
+      error: msg(lang, 'trialJobs'),
     };
   }
 
@@ -522,7 +765,7 @@ const reserveJobSlot = (
       ok: false,
       status: 429,
       code: 'DAILY_LIMIT_REACHED',
-      error: 'O limite diário global de geração de vagas foi atingido para proteger a cota da API.',
+      error: msg(lang, 'dailyJobs'),
     };
   }
 
@@ -600,8 +843,7 @@ async function generateWithFallback(params: {
   return { text };
 }
 
-const AI_FALLBACK_NOTICE =
-  'A IA está indisponível no momento, então este resultado foi gerado automaticamente sem IA (modelo pronto/regras). Revise antes de usar.';
+// Aviso de fallback sem IA, traduzido (ver ai/fallbacks.ts).
 
 const cleanJson = (text: string): string => {
   let cleaned = text.trim();
@@ -633,15 +875,16 @@ app.post('/api/jobs/generate', async (req: Request, res: Response) => {
   });
 
   const { visitorId, visitorRecord } = resolveVisitor(req, res);
+  const lang = resolveLang(req);
   let reservedBatchKey: string | null = null;
 
   try {
     const { title, seniority, companyName, companyInfo, keywords, location, salary, workModel, batchId } = req.body;
     if (!title || !String(title).trim()) {
-      return res.status(400).json({ error: 'Título do cargo é obrigatório' });
+      return res.status(400).json({ error: msg(lang, 'titleRequired') });
     }
 
-    const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'description');
+    const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'description', lang);
     if ('error' in reservation) {
       return res.status(reservation.status).json({
         error: reservation.error,
@@ -666,7 +909,7 @@ app.post('/api/jobs/generate', async (req: Request, res: Response) => {
     try {
     const response = await generateWithFallback({
       abortSignal: abortController.signal,
-      contents: `Gere uma descrição de vaga estruturada em Português usando EXCLUSIVAMENTE as informações fornecidas no formulário abaixo.
+      contents: `${langInstruction(lang)}\n\nGere uma descrição de vaga estruturada usando EXCLUSIVAMENTE as informações fornecidas no formulário abaixo.
 
 REGRAS OBRIGATÓRIAS:
 1. USE SOMENTE AS INFORMAÇÕES FORNECIDAS: Não invente, não presuma e não acrescente exigências, ferramentas, tecnologias, idiomas, formação, números (anos de experiência, valores, prazos), porte/tamanho de empresa ou condições de trabalho (remoto, híbrido, presencial, CLT, PJ, salário, local, horário) que não estejam explicitamente informados nos dados abaixo.
@@ -711,13 +954,14 @@ DADOS DO FORMULÁRIO:
         title: cleanTitle, seniority: cleanSeniority, companyName: cleanCompanyName,
         companyInfo: cleanCompanyInfo, keywords: cleanKeywords,
         location: cleanLocation, salary: cleanSalary, workModel: cleanWorkModel,
+        lang,
       });
       usedAiFallback = true;
     }
     if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'description', true);
 
     const finalTitle = parsed.title || cleanTitle;
-    const finalSeniority = parsed.seniority || cleanSeniority || 'Pleno';
+    const finalSeniority = parsed.seniority || cleanSeniority || DEFAULT_SENIORITY[lang];
     const department = typeof parsed.department === 'string' ? parsed.department.trim() : '';
     const summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';
     const responsibilities: string[] = Array.isArray(parsed.responsibilities)
@@ -734,17 +978,24 @@ DADOS DO FORMULÁRIO:
       : [];
 
     const publicId = crypto.randomBytes(12).toString('base64url');
+    const jobLabels: Record<Lang, Record<string, string>> = {
+      'pt-BR': { role: 'Cargo', company: 'Empresa', location: 'Local', workModel: 'Modelo de trabalho', salary: 'Salário', summary: 'Resumo', responsibilities: 'Responsabilidades', requirements: 'Requisitos', niceToHave: 'Diferenciais', benefits: 'Benefícios' },
+      'pt-PT': { role: 'Cargo', company: 'Empresa', location: 'Local', workModel: 'Modelo de trabalho', salary: 'Salário', summary: 'Resumo', responsibilities: 'Responsabilidades', requirements: 'Requisitos', niceToHave: 'Diferenciais', benefits: 'Benefícios' },
+      en: { role: 'Role', company: 'Company', location: 'Location', workModel: 'Work model', salary: 'Salary', summary: 'Summary', responsibilities: 'Responsibilities', requirements: 'Requirements', niceToHave: 'Nice to have', benefits: 'Benefits' },
+      es: { role: 'Puesto', company: 'Empresa', location: 'Ubicación', workModel: 'Modalidad de trabajo', salary: 'Salario', summary: 'Resumen', responsibilities: 'Responsabilidades', requirements: 'Requisitos', niceToHave: 'Deseables', benefits: 'Beneficios' },
+    };
+    const jl = jobLabels[lang];
     const jobTextParts = [
-      `Cargo: ${finalTitle} (${finalSeniority})`,
-      cleanCompanyName ? `Empresa: ${cleanCompanyName}` : '',
-      cleanLocation ? `Local: ${cleanLocation}` : '',
-      cleanWorkModel ? `Modelo de trabalho: ${cleanWorkModel}` : '',
-      cleanSalary ? `Salário: ${cleanSalary}` : '',
-      summary ? `Resumo: ${summary}` : '',
-      responsibilities.length ? `Responsabilidades:\n- ${responsibilities.join('\n- ')}` : '',
-      requirements.length ? `Requisitos:\n- ${requirements.join('\n- ')}` : '',
-      niceToHave.length ? `Diferenciais:\n- ${niceToHave.join('\n- ')}` : '',
-      benefits.length ? `Benefícios:\n- ${benefits.join('\n- ')}` : '',
+      `${jl.role}: ${finalTitle} (${finalSeniority})`,
+      cleanCompanyName ? `${jl.company}: ${cleanCompanyName}` : '',
+      cleanLocation ? `${jl.location}: ${cleanLocation}` : '',
+      cleanWorkModel ? `${jl.workModel}: ${cleanWorkModel}` : '',
+      cleanSalary ? `${jl.salary}: ${cleanSalary}` : '',
+      summary ? `${jl.summary}: ${summary}` : '',
+      responsibilities.length ? `${jl.responsibilities}:\n- ${responsibilities.join('\n- ')}` : '',
+      requirements.length ? `${jl.requirements}:\n- ${requirements.join('\n- ')}` : '',
+      niceToHave.length ? `${jl.niceToHave}:\n- ${niceToHave.join('\n- ')}` : '',
+      benefits.length ? `${jl.benefits}:\n- ${benefits.join('\n- ')}` : '',
     ].filter(Boolean);
 
     applicationsStore.publicJobs[publicId] = {
@@ -768,7 +1019,7 @@ DADOS DO FORMULÁRIO:
     }
 
     return res.json({
-      ...(usedAiFallback ? { generatedBy: 'template', aiNotice: AI_FALLBACK_NOTICE } : { generatedBy: 'ai' }),
+      ...(usedAiFallback ? { generatedBy: 'template', aiNotice: aiFallbackNotice(lang) } : { generatedBy: 'ai' }),
       publicId,
       title: finalTitle,
       seniority: finalSeniority,
@@ -790,12 +1041,12 @@ DADOS DO FORMULÁRIO:
     }
     console.error('Error generating job description:', error);
     return res.status(500).json({
-      error: error?.message || 'Falha ao gerar descrição da vaga com IA',
+      error: msg(lang, 'jobGenerateFailed'),
     });
   }
 });
 
-const sanitizePlainTextPost = (rawText: string, jobLink?: string): string => {
+const sanitizePlainTextPost = (rawText: string, jobLink?: string, lang: Lang = 'pt-BR'): string => {
   let text = rawText.trim();
 
   // Strip wrapping code fences if any
@@ -805,7 +1056,7 @@ const sanitizePlainTextPost = (rawText: string, jobLink?: string): string => {
 
   // Strip common conversational intro lines (e.g. "Aqui está uma sugestão de post:")
   text = text.replace(
-    /^(?:aqui est[áa]|segue|claro|com certeza|abaixo est[áa]|sugest[ãa]o de post|ótima escolha)[^\n]*:\s*\n+/i,
+    /^(?:aqui est[áa]|segue|claro|com certeza|abaixo est[áa]|sugest[ãa]o de post|ótima escolha|here(?:'s| is)|sure|of course|below is|aquí tienes|aquí está|claro que sí|sugerencia de publicación)[^\n]*:\s*\n+/i,
     ''
   );
 
@@ -841,7 +1092,7 @@ const sanitizePlainTextPost = (rawText: string, jobLink?: string): string => {
 
   // Ensure real link is present if provided
   if (jobLink && !text.includes(jobLink)) {
-    text = `${text}\n\nCandidate-se: ${jobLink}`;
+    text = `${text}\n\n${msg(lang, 'applyHere')}: ${jobLink}`;
   }
 
   return text;
@@ -857,6 +1108,7 @@ app.post('/api/jobs/linkedin-post', async (req: Request, res: Response) => {
   });
 
   const { visitorId, visitorRecord } = resolveVisitor(req, res);
+  const lang = resolveLang(req);
   let reservedBatchKey: string | null = null;
 
   try {
@@ -872,10 +1124,10 @@ app.post('/api/jobs/linkedin-post', async (req: Request, res: Response) => {
     const workModel = String(form?.workModel ?? job?.workModel ?? '').trim();
 
     if (!title) {
-      return res.status(400).json({ error: 'Dados da vaga são obrigatórios' });
+      return res.status(400).json({ error: msg(lang, 'jobDataRequired') });
     }
 
-    const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'post');
+    const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'post', lang);
     if ('error' in reservation) {
       return res.status(reservation.status).json({
         error: reservation.error,
@@ -890,11 +1142,11 @@ app.post('/api/jobs/linkedin-post', async (req: Request, res: Response) => {
       ? `LINK DA VAGA INFORMADO: ${jobLink}
 - Como o link foi informado, inclua exatamente esta URL real (${jobLink}) no post como texto puro (sem colchetes ou parênteses de Markdown).`
       : `LINK DA VAGA: NÃO INFORMADO.
-- Como nenhum link foi informado, NÃO mencione a palavra "link", NÃO sugira "link na bio", "link nos comentários", "acesse o link" e NÃO coloque placeholders como [link] ou URLs fictícias.`;
+- Como nenhum link foi informado, NÃO mencione a palavra "link" (nem "enlace"/"ligação"), NÃO sugira "link na bio", "link nos comentários", "acesse o link" e NÃO coloque placeholders como [link] ou URLs fictícias.`;
 
     const response = await generateWithFallback({
       abortSignal: abortController.signal,
-      contents: `Escreva um post para LinkedIn em Português divulgando a vaga abaixo.
+      contents: `${langInstruction(lang)}\n\nEscreva um post para LinkedIn divulgando a vaga abaixo.
 
 REGRAS OBRIGATÓRIAS DE FORMATO:
 1. Retorne SOMENTE o texto puro do post, pronto para copiar e colar no LinkedIn.
@@ -922,7 +1174,7 @@ DADOS DO FORMULÁRIO DA VAGA:
       },
     });
 
-    const sanitizedPost = sanitizePlainTextPost(response.text || '', jobLink || undefined);
+    const sanitizedPost = sanitizePlainTextPost(response.text || '', jobLink || undefined, lang);
     if (reservedBatchKey) finalizeJobPart(reservedBatchKey, visitorRecord, 'post', true);
     return res.json({ post: sanitizedPost, generatedBy: 'ai' });
   } catch (error: any) {
@@ -937,13 +1189,15 @@ DADOS DO FORMULÁRIO DA VAGA:
       title: String(form?.title ?? job?.title ?? 'Vaga aberta'),
       seniority: String(form?.seniority ?? job?.seniority ?? ''),
       companyName: String(form?.companyName ?? job?.companyName ?? ''),
+      companyInfo: String(form?.companyInfo ?? ''),
       keywords: String(form?.keywords ?? job?.keywords ?? ''),
       location: String(form?.location ?? job?.location ?? ''),
       salary: String(form?.salary ?? job?.salary ?? ''),
       workModel: String(form?.workModel ?? job?.workModel ?? ''),
       jobLink: String(form?.jobLink ?? job?.jobLink ?? '') || undefined,
+      lang,
     });
-    return res.json({ post, generatedBy: 'template', aiNotice: AI_FALLBACK_NOTICE });
+    return res.json({ post, generatedBy: 'template', aiNotice: aiFallbackNotice(lang) });
   }
 });
 
@@ -951,9 +1205,14 @@ const runResumeAnalysisAI = async (params: {
   jobText: string;
   resumeText?: string;
   pdfBase64?: string;
+  lang?: Lang;
 }) => {
-  const promptHeader = `Atue como um Especialista Sênior em Recrutamento & Seleção (Tech Recruiter).
-Compare minuciosamente o currículo fornecido com a descrição da vaga e retorne a análise em Português no formato JSON estruturado.
+  const lang = params.lang ?? 'pt-BR';
+  const promptHeader = `${langInstruction(lang)}
+Exceção: os trechos em "evidenceExcerpts" devem ser citações literais do currículo, no idioma original dele, sem tradução.
+
+Atue como um Especialista Sênior em Recrutamento & Seleção (Tech Recruiter).
+Compare minuciosamente o currículo fornecido com a descrição da vaga e retorne a análise no formato JSON estruturado.
 
 REGRAS OBRIGATÓRIAS:
 1. matchPercentage: score numérico de 0 a 100 refletindo a aderência real aos requisitos da vaga.
@@ -1021,9 +1280,9 @@ ${params.jobText}`;
     if (!params.resumeText) throw aiErr;
     console.warn('IA indisponível, usando análise por regras:', aiErr?.message || aiErr);
     return {
-      ...ruleBasedResumeAnalysis(params.jobText, params.resumeText),
+      ...ruleBasedResumeAnalysis(params.jobText, params.resumeText, lang),
       generatedBy: 'rules' as const,
-      aiNotice: AI_FALLBACK_NOTICE,
+      aiNotice: aiFallbackNotice(lang),
     };
   }
   const parsed = JSON.parse(cleanJson(response.text || '{}'));
@@ -1044,19 +1303,20 @@ ${params.jobText}`;
 // API: Analyze Resume
 app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
   const { visitorRecord } = resolveVisitor(req, res);
+  const lang = resolveLang(req);
   let reserved = false;
 
   try {
     const { jobText, resumeText } = req.body;
     if (!jobText || !resumeText) {
-      return res.status(400).json({ error: 'Descrição da vaga e currículo são obrigatórios' });
+      return res.status(400).json({ error: msg(lang, 'jobAndResumeRequired') });
     }
 
     const daily = getDailyRecord();
     if (visitorRecord.resumesUsed >= VISITOR_MAX_RESUMES) {
       notifyVisitorLimitOnce(visitorRecord, 'resumes');
       return res.status(429).json({
-        error: 'Seu teste gratuito para análise de currículos terminou.',
+        error: msg(lang, 'trialResumes'),
         code: 'TRIAL_LIMIT_REACHED',
         resource: 'resumes',
         usage: buildUsageStatus(visitorRecord),
@@ -1065,7 +1325,7 @@ app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
     if (daily.resumesUsed >= DAILY_GLOBAL_MAX_RESUMES) {
       notifyDailyLimitOnce(daily, 'resumes');
       return res.status(429).json({
-        error: 'O limite diário global de análises foi atingido para proteger a cota da API.',
+        error: msg(lang, 'dailyResumes'),
         code: 'DAILY_LIMIT_REACHED',
         resource: 'resumes',
         usage: buildUsageStatus(visitorRecord),
@@ -1081,10 +1341,11 @@ app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
     const analysis = await runResumeAnalysisAI({
       jobText: String(jobText),
       resumeText: String(resumeText),
+      lang,
     });
     const companyId = getSessionCompanyId(req);
     if (companyId) {
-      addHistory(companyId, 'analysis', `Análise de currículo (${analysis.matchPercentage}%)`, analysis)
+      addHistory(companyId, 'analysis', `${msg(lang, 'historyAnalysisTitle')} (${analysis.matchPercentage}%)`, analysis)
         .catch((e) => console.warn('Falha ao salvar histórico:', e?.message || e));
     }
     notifyVisitorLimitOnce(visitorRecord, 'resumes');
@@ -1100,7 +1361,7 @@ app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
     }
     console.error('Error analyzing resume:', error);
     return res.status(500).json({
-      error: error?.message || 'Falha ao analisar currículo',
+      error: msg(lang, 'resumeAnalyzeFailed'),
     });
   }
 });
@@ -1123,10 +1384,12 @@ const handleResumeUpload = (req: Request, res: Response, next: NextFunction) => 
   }
   resumeUpload.single('resumeFile')(req, res, (err: any) => {
     if (!err) return next();
+    // body multipart ainda não foi lido aqui: idioma vem do header/cookie.
+    const lang = resolveLang(req);
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-      return res.status(400).json({ error: 'O arquivo de currículo deve ter no máximo 5 MB.' });
+      return res.status(400).json({ error: msg(lang, 'fileTooLarge') });
     }
-    return res.status(400).json({ error: 'Não foi possível processar o arquivo enviado. Use PDF, DOC ou DOCX até 5 MB.' });
+    return res.status(400).json({ error: msg(lang, 'uploadProcessFailed') });
   });
 };
 
@@ -1172,13 +1435,14 @@ const hasMagicBytes = (buffer: Buffer, ext: '.pdf' | '.doc' | '.docx'): boolean 
 };
 
 const extractResumePayload = async (
-  file: Express.Multer.File
+  file: Express.Multer.File,
+  lang: Lang = 'pt-BR'
 ): Promise<{ resumeText?: string; pdfBase64?: string; fileName: string }> => {
   if (!file || !file.buffer || file.size === 0) {
-    throw new Error('O arquivo enviado está vazio.');
+    throw new Error(msg(lang, 'emptyFile'));
   }
   if (file.size > MAX_RESUME_FILE_BYTES) {
-    throw new Error('O arquivo de currículo deve ter no máximo 5 MB.');
+    throw new Error(msg(lang, 'fileTooLarge'));
   }
 
   const rawName = path.basename(file.originalname || 'curriculo');
@@ -1186,11 +1450,11 @@ const extractResumePayload = async (
   const ext = path.extname(rawName).toLowerCase();
 
   if (ext !== '.pdf' && ext !== '.doc' && ext !== '.docx') {
-    throw new Error('Formato não suportado. Envie um arquivo PDF, DOC ou DOCX.');
+    throw new Error(msg(lang, 'unsupportedFormat'));
   }
 
   if (!hasMagicBytes(file.buffer, ext)) {
-    throw new Error('O conteúdo do arquivo não corresponde ao formato esperado (PDF, DOC ou DOCX).');
+    throw new Error(msg(lang, 'fileContentMismatch'));
   }
 
   if (ext === '.pdf') {
@@ -1210,7 +1474,7 @@ const extractResumePayload = async (
     const result = await mammoth.extractRawText({ buffer: file.buffer });
     const cleaned = (result.value || '').trim();
     if (cleaned.length < 20) {
-      throw new Error('Não foi possível extrair texto legível do arquivo DOCX. Tente colar o texto do currículo.');
+      throw new Error(msg(lang, 'docxExtractFailed'));
     }
     return { resumeText: cleaned.slice(0, 30000), fileName: safeFileName };
   }
@@ -1219,7 +1483,7 @@ const extractResumePayload = async (
   const doc = await extractor.extract(file.buffer);
   const cleaned = (doc.getBody() || '').trim();
   if (cleaned.length < 20) {
-    throw new Error('Não foi possível extrair texto legível do arquivo DOC. Tente salvar como PDF/DOCX ou colar o texto.');
+    throw new Error(msg(lang, 'docExtractFailed'));
   }
   return { resumeText: cleaned.slice(0, 30000), fileName: safeFileName };
 };
@@ -1235,13 +1499,14 @@ const isValidContact = (contact: string): boolean => {
 // Public: Get Safe Public Job Metadata (no auth, no candidates, no usage counts)
 app.get('/api/public/jobs/:publicId', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
+  const lang = resolveLang(req);
   const publicId = String(req.params.publicId || '');
   if (!PUBLIC_ID_REGEX.test(publicId)) {
-    return res.status(404).json({ error: 'Vaga não encontrada.' });
+    return res.status(404).json({ error: msg(lang, 'jobNotFound') });
   }
   const job = applicationsStore.publicJobs[publicId];
   if (!job) {
-    return res.status(404).json({ error: 'Vaga não encontrada ou link inválido.' });
+    return res.status(404).json({ error: msg(lang, 'jobNotFoundOrInvalid') });
   }
   return res.json({
     publicId: job.publicId,
@@ -1253,20 +1518,21 @@ app.get('/api/public/jobs/:publicId', (req: Request, res: Response) => {
 
 // Public: Submit Candidate Application
 app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Request, res: Response) => {
+  const lang = resolveLang(req);
   try {
     if (!checkPublicApplyIpLimit(req)) {
       return res.status(429).json({
-        error: 'Muitas candidaturas enviadas deste endereço recentemente. Tente novamente mais tarde.',
+        error: msg(lang, 'tooManyApplications'),
       });
     }
 
     const publicId = String(req.params.publicId || '');
     if (!PUBLIC_ID_REGEX.test(publicId)) {
-      return res.status(404).json({ error: 'Vaga não encontrada.' });
+      return res.status(404).json({ error: msg(lang, 'jobNotFound') });
     }
     const publicJob = applicationsStore.publicJobs[publicId];
     if (!publicJob) {
-      return res.status(404).json({ error: 'Vaga não encontrada ou link inválido.' });
+      return res.status(404).json({ error: msg(lang, 'jobNotFoundOrInvalid') });
     }
 
     const fullName = String(req.body?.fullName || '').trim().slice(0, 120);
@@ -1274,26 +1540,26 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
     const pastedText = String(req.body?.resumeText || '').trim();
 
     if (fullName.length < 2) {
-      return res.status(400).json({ error: 'Informe seu nome completo.' });
+      return res.status(400).json({ error: msg(lang, 'fullNameRequired') });
     }
     if (!isValidContact(contact)) {
-      return res.status(400).json({ error: 'Informe um WhatsApp (com DDD) ou e-mail válido para contato.' });
+      return res.status(400).json({ error: msg(lang, 'contactRequired') });
     }
 
     let extracted: { resumeText?: string; pdfBase64?: string; fileName?: string };
     if (req.file) {
       try {
-        extracted = await extractResumePayload(req.file);
+        extracted = await extractResumePayload(req.file, lang);
       } catch (fileErr: any) {
         return res.status(400).json({
-          error: fileErr?.message || 'Arquivo de currículo inválido.',
+          error: fileErr?.message || msg(lang, 'invalidResumeFile'),
         });
       }
     } else if (pastedText.length >= 20) {
       extracted = { resumeText: pastedText.slice(0, 30000) };
     } else {
       return res.status(400).json({
-        error: 'Envie um arquivo de currículo (PDF, DOC ou DOCX até 5 MB) ou cole o texto completo do seu currículo.',
+        error: msg(lang, 'sendResumeOrPaste'),
       });
     }
 
@@ -1330,14 +1596,12 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
       notifyVisitorLimitOnce(ownerVisitor, 'resumes');
       status = 'pending';
       pendingReason = 'trial_limit';
-      analysis.recommendation =
-        'Candidatura recebida, aguardando análise porque o limite de análises do teste gratuito terminou.';
+      analysis.recommendation = msg(lang, 'pendingTrial');
     } else if (daily.resumesUsed >= DAILY_GLOBAL_MAX_RESUMES) {
       notifyDailyLimitOnce(daily, 'resumes');
       status = 'pending';
       pendingReason = 'daily_limit';
-      analysis.recommendation =
-        'Candidatura recebida, aguardando análise porque o limite diário global foi atingido.';
+      analysis.recommendation = msg(lang, 'pendingDaily');
     } else {
       ownerVisitor.resumesUsed += 1;
       ownerVisitor.updatedAt = Date.now();
@@ -1349,6 +1613,7 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
           jobText: publicJob.jobText,
           resumeText: extracted.resumeText,
           pdfBase64: extracted.pdfBase64,
+          lang,
         });
         status = 'processed';
         notifyVisitorLimitOnce(ownerVisitor, 'resumes');
@@ -1362,8 +1627,7 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
 
         status = 'pending';
         pendingReason = 'error';
-        analysis.recommendation =
-          'Candidatura recebida, aguardando análise após instabilidade temporária no processamento.';
+        analysis.recommendation = msg(lang, 'pendingError');
       }
     }
 
@@ -1392,12 +1656,12 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
 
     return res.status(201).json({
       ok: true,
-      message: 'Candidatura recebida com sucesso!',
+      message: msg(lang, 'applicationReceived'),
     });
   } catch (error: any) {
     console.error('Error submitting public application:', error);
     return res.status(500).json({
-      error: 'Ocorreu um erro ao enviar sua candidatura. Tente novamente em instantes.',
+      error: msg(lang, 'applicationSendFailed'),
     });
   }
 });
@@ -1424,6 +1688,7 @@ app.get('/api/applications', (req: Request, res: Response) => {
 
 // Company-Scoped: Delete an Application Belonging to Current Visitor
 app.delete('/api/applications/:id', (req: Request, res: Response) => {
+  const lang = resolveLang(req);
   const { visitorId } = resolveVisitor(req, res);
   const id = String(req.params.id || '');
   const idx = applicationsStore.applications.findIndex(
@@ -1431,7 +1696,7 @@ app.delete('/api/applications/:id', (req: Request, res: Response) => {
   );
 
   if (idx === -1) {
-    return res.status(404).json({ error: 'Candidatura não encontrada.' });
+    return res.status(404).json({ error: msg(lang, 'applicationNotFound') });
   }
 
   applicationsStore.applications.splice(idx, 1);
@@ -1442,19 +1707,21 @@ app.delete('/api/applications/:id', (req: Request, res: Response) => {
 // API: Generate Interview Script
 app.post('/api/interviews/generate-script', async (req: Request, res: Response) => {
   const { visitorRecord } = resolveVisitor(req, res);
+  const lang = resolveLang(req);
   let reservedDaily = false;
+  const role = req.body?.role;
+  const focus = req.body?.focus;
+  const daily = getDailyRecord();
 
   try {
-    const { role, focus } = req.body;
     if (!role) {
-      return res.status(400).json({ error: 'Cargo é obrigatório' });
+      return res.status(400).json({ error: msg(lang, 'roleRequired') });
     }
 
-    const daily = getDailyRecord();
     if (daily.interviewsUsed >= DAILY_GLOBAL_MAX_INTERVIEWS) {
       notifyDailyLimitOnce(daily, 'interviews');
       return res.status(429).json({
-        error: 'O limite diário global de roteiros foi atingido para proteger a cota da API.',
+        error: msg(lang, 'dailyInterviews'),
         code: 'DAILY_LIMIT_REACHED',
         resource: 'interviews',
         usage: buildUsageStatus(visitorRecord),
@@ -1465,8 +1732,10 @@ app.post('/api/interviews/generate-script', async (req: Request, res: Response) 
     scheduleStoreSave();
 
     const response = await generateWithFallback({
-      contents: `Crie um roteiro profissional de entrevista por competências em Português para o cargo de "${role}".
-Foco técnico ou competência principal: "${focus || 'Geral do cargo'}".
+      contents: `${langInstruction(lang)}
+
+Crie um roteiro profissional de entrevista por competências para o cargo de "${role}".
+Foco técnico ou competência principal: "${focus || { 'pt-BR': 'Geral do cargo', 'pt-PT': 'Geral do cargo', en: 'General for the role', es: 'General del puesto' }[lang]}".
 O roteiro deve conter de 4 a 6 perguntas profundas, mesclando Soft Skills (comportamentais) e Hard Skills (técnicas).
 Para cada pergunta, explique a intenção do entrevistador e o que se espera de uma resposta de nível A (evidências de sucesso).`,
       config: {
@@ -1501,9 +1770,9 @@ Para cada pergunta, explique a intenção do entrevistador e o que se espera de 
     console.warn('IA indisponível, usando roteiro modelo:', error?.message || error);
     notifyDailyLimitOnce(daily, 'interviews');
     return res.json({
-      ...templateInterviewScript(String(role), focus ? String(focus) : undefined),
+      ...templateInterviewScript(String(role), focus ? String(focus) : undefined, lang),
       generatedBy: 'template',
-      aiNotice: AI_FALLBACK_NOTICE,
+      aiNotice: aiFallbackNotice(lang),
     });
   }
 });
@@ -1514,41 +1783,43 @@ const publicCompany = (c: { id: string; email: string; companyName: string }) =>
 });
 
 app.post('/api/auth/register', async (req: Request, res: Response) => {
+  const lang = resolveLang(req);
   try {
     const { email, password, companyName } = req.body || {};
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email))) {
-      return res.status(400).json({ error: 'Informe um e-mail válido.' });
+      return res.status(400).json({ error: msg(lang, 'invalidEmail') });
     }
     if (!password || String(password).length < 8) {
-      return res.status(400).json({ error: 'A senha precisa ter pelo menos 8 caracteres.' });
+      return res.status(400).json({ error: msg(lang, 'passwordMin') });
     }
     if (!companyName || !String(companyName).trim()) {
-      return res.status(400).json({ error: 'Informe o nome da empresa.' });
+      return res.status(400).json({ error: msg(lang, 'companyNameRequired') });
     }
     if (await findCompanyByEmail(String(email))) {
-      return res.status(409).json({ error: 'Já existe uma conta com esse e-mail. Faça login.' });
+      return res.status(409).json({ error: msg(lang, 'accountExists') });
     }
     const company = await createCompany(String(email), String(companyName), String(password));
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.status(201).json({ company: publicCompany(company) });
   } catch (err: any) {
     console.error('Erro no cadastro:', err);
-    return res.status(500).json({ error: 'Não foi possível criar a conta agora.' });
+    return res.status(500).json({ error: msg(lang, 'registerFailed') });
   }
 });
 
 app.post('/api/auth/login', async (req: Request, res: Response) => {
+  const lang = resolveLang(req);
   try {
     const { email, password } = req.body || {};
     const company = email ? await findCompanyByEmail(String(email)) : null;
     if (!company || !verifyPassword(String(password || ''), company.passwordHash)) {
-      return res.status(401).json({ error: 'E-mail ou senha incorretos.' });
+      return res.status(401).json({ error: msg(lang, 'invalidCredentials') });
     }
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.json({ company: publicCompany(company) });
   } catch (err: any) {
     console.error('Erro no login:', err);
-    return res.status(500).json({ error: 'Não foi possível entrar agora.' });
+    return res.status(500).json({ error: msg(lang, 'loginFailed') });
   }
 });
 
@@ -1627,14 +1898,15 @@ app.get('/auth/google/callback', async (req: Request, res: Response) => {
 // Histórico somente da própria empresa logada.
 app.get('/api/history', async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
+  const lang = resolveLang(req);
   const companyId = getSessionCompanyId(req);
-  if (!companyId) return res.status(401).json({ error: 'Faça login para ver seu histórico.' });
+  if (!companyId) return res.status(401).json({ error: msg(lang, 'historyLoginRequired') });
   try {
     const items = await listHistory(companyId);
     return res.json({ items });
   } catch (err: any) {
     console.error('Erro ao listar histórico:', err);
-    return res.status(500).json({ error: 'Não foi possível carregar o histórico.' });
+    return res.status(500).json({ error: msg(lang, 'historyLoadFailed') });
   }
 });
 

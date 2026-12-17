@@ -3,6 +3,89 @@ import React, { useState, useEffect } from 'react';
 import { ApiQuotaError, generateInterviewScript } from '../services/geminiService';
 import { InterviewPrefill, InterviewScript, SavedInterviewScript, UsageStatus } from '../types';
 import TrialLimitNotice from './TrialLimitNotice';
+import { Lang, pick, useLang } from '../i18n';
+
+
+const STR_PT_BR = {
+  closeNotice: 'Fechar aviso',
+  scriptSuccess: (n: number) => `Roteiro com ${n} perguntas gerado e salvo no Histórico!`,
+  scriptError: 'Erro ao gerar roteiro. Tente novamente.',
+  title: 'Roteiro de Entrevista IA',
+  subtitle: 'Gere roteiros estruturados para extrair o máximo de cada talento.',
+  prefilled: (name: string) => `Pré-preenchido com base em ${name}`,
+  rolePh: 'Cargo (ex: Product Manager)',
+  focusPh: 'Foco (ex: Metodologias Ágeis)',
+  analyzingRole: 'ANALISANDO CARGO...',
+  generate: 'GERAR ROTEIRO ESTRUTURADO',
+  questionsFor: (role: string) => `Perguntas para ${role}`,
+  basedOn: 'Baseado em Competências & Comportamento',
+  questionsCount: (n: number) => `${n} QUESTÕES`,
+  intent: 'Intenção da Pergunta',
+  evidence: 'Evidências de Sucesso',
+  printTitle: 'Imprimir roteiro completo',
+  printScript: 'Imprimir Roteiro Completo',
+};
+type Str = typeof STR_PT_BR;
+const STR: Record<Lang, Str> = {
+  'pt-BR': STR_PT_BR,
+  'pt-PT': {
+    closeNotice: 'Fechar aviso',
+    scriptSuccess: (n) => `Guião com ${n} perguntas gerado e guardado no Histórico!`,
+    scriptError: 'Erro ao gerar o guião. Tente novamente.',
+    title: 'Guião de Entrevista IA',
+    subtitle: 'Gere guiões estruturados para tirar o máximo de cada talento.',
+    prefilled: (name) => `Pré-preenchido com base em ${name}`,
+    rolePh: 'Cargo (ex.: Product Manager)',
+    focusPh: 'Foco (ex.: Metodologias Ágeis)',
+    analyzingRole: 'A ANALISAR O CARGO...',
+    generate: 'GERAR GUIÃO ESTRUTURADO',
+    questionsFor: (role) => `Perguntas para ${role}`,
+    basedOn: 'Baseado em Competências e Comportamento',
+    questionsCount: (n) => `${n} QUESTÕES`,
+    intent: 'Intenção da Pergunta',
+    evidence: 'Evidências de Sucesso',
+    printTitle: 'Imprimir guião completo',
+    printScript: 'Imprimir Guião Completo',
+  },
+  en: {
+    closeNotice: 'Close notice',
+    scriptSuccess: (n) => `Script with ${n} questions generated and saved to History!`,
+    scriptError: 'Error generating the script. Please try again.',
+    title: 'AI Interview Script',
+    subtitle: 'Generate structured scripts to get the most out of every talent.',
+    prefilled: (name) => `Pre-filled based on ${name}`,
+    rolePh: 'Role (e.g. Product Manager)',
+    focusPh: 'Focus (e.g. Agile Methodologies)',
+    analyzingRole: 'ANALYZING ROLE...',
+    generate: 'GENERATE STRUCTURED SCRIPT',
+    questionsFor: (role) => `Questions for ${role}`,
+    basedOn: 'Based on Skills & Behavior',
+    questionsCount: (n) => `${n} QUESTIONS`,
+    intent: 'Question Intent',
+    evidence: 'Evidence of Success',
+    printTitle: 'Print full script',
+    printScript: 'Print Full Script',
+  },
+  es: {
+    closeNotice: 'Cerrar aviso',
+    scriptSuccess: (n) => `¡Guion con ${n} preguntas generado y guardado en el Historial!`,
+    scriptError: 'Error al generar el guion. Inténtalo de nuevo.',
+    title: 'Guion de Entrevista IA',
+    subtitle: 'Genera guiones estructurados para sacar lo mejor de cada talento.',
+    prefilled: (name) => `Precompletado con base en ${name}`,
+    rolePh: 'Cargo (ej.: Product Manager)',
+    focusPh: 'Enfoque (ej.: Metodologías Ágiles)',
+    analyzingRole: 'ANALIZANDO EL CARGO...',
+    generate: 'GENERAR GUION ESTRUCTURADO',
+    questionsFor: (role) => `Preguntas para ${role}`,
+    basedOn: 'Basado en Competencias y Comportamiento',
+    questionsCount: (n) => `${n} PREGUNTAS`,
+    intent: 'Intención de la Pregunta',
+    evidence: 'Evidencias de Éxito',
+    printTitle: 'Imprimir guion completo',
+    printScript: 'Imprimir Guion Completo',
+  },
+};
 
 interface InterviewPrepProps {
   preFilledInterview?: InterviewPrefill | null;
@@ -10,6 +93,8 @@ interface InterviewPrepProps {
 }
 
 const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsageUpdate }) => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
   const [loading, setLoading] = useState(false);
   const [script, setScript] = useState<InterviewScript | null>(null);
   const [role, setRole] = useState(preFilledInterview?.role || '');
@@ -52,17 +137,17 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
         const updated = [newSavedScript, ...existing].slice(0, 50);
         localStorage.setItem('recruitai_interview_history', JSON.stringify(updated));
       } catch (storageErr) {
-        console.error('Erro ao salvar roteiro no histórico:', storageErr);
+        console.error('Failed to save script to history:', storageErr);
       }
 
-      showFeedback(`Roteiro com ${result.questions.length} perguntas gerado e salvo no Histórico!`, 'success');
+      showFeedback(s.scriptSuccess(result.questions.length), 'success');
     } catch (error: any) {
       if (error instanceof ApiQuotaError) {
         if (error.usage) onUsageUpdate?.(error.usage);
         setDailyLimitReached(true);
       } else {
         console.error(error);
-        showFeedback(error?.message || 'Erro ao gerar roteiro. Tente novamente.', 'error');
+        showFeedback(error?.message || s.scriptError, 'error');
       }
     } finally {
       setLoading(false);
@@ -84,8 +169,8 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
           </div>
           <button
             onClick={() => setFeedback(null)}
-            title="Fechar aviso"
-            aria-label="Fechar aviso"
+            title={s.closeNotice}
+            aria-label={s.closeNotice}
             className="opacity-70 hover:opacity-100"
           >
             <i className="fas fa-times"></i>
@@ -95,13 +180,13 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
 
       <div className="bg-white dark:bg-slate-900 p-12 rounded-[2.5rem] shadow-xl border border-slate-200 dark:border-slate-800 text-center relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-orange-500 to-purple-600"></div>
-        <h2 className="text-3xl font-black text-slate-800 dark:text-white mb-3 tracking-tighter">Roteiro de Entrevista IA</h2>
-        <p className="text-slate-500 dark:text-slate-400 mb-6 font-medium text-lg">Gere roteiros estruturados para extrair o máximo de cada talento.</p>
+        <h2 className="text-3xl font-black text-slate-800 dark:text-white mb-3 tracking-tighter">{s.title}</h2>
+        <p className="text-slate-500 dark:text-slate-400 mb-6 font-medium text-lg">{s.subtitle}</p>
 
         {prefilledCandidate && (
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 text-xs font-bold mb-8">
             <i className="fas fa-user-check"></i>
-            <span>Pré-preenchido com base em {prefilledCandidate}</span>
+            <span>{s.prefilled(prefilledCandidate)}</span>
           </div>
         )}
         
@@ -112,7 +197,7 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
               <input
                 type="text"
                 className="w-full pl-14 pr-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold"
-                placeholder="Cargo (ex: Product Manager)"
+                placeholder={s.rolePh}
                 value={role}
                 onChange={e => setRole(e.target.value)}
                 required
@@ -123,7 +208,7 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
               <input
                 type="text"
                 className="w-full pl-14 pr-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-bold"
-                placeholder="Foco (ex: Metodologias Ágeis)"
+                placeholder={s.focusPh}
                 value={focus}
                 onChange={e => setFocus(e.target.value)}
               />
@@ -135,7 +220,7 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
             className="w-full py-5 bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-black rounded-2xl hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white transition-all disabled:opacity-50 shadow-xl text-sm tracking-widest uppercase flex items-center justify-center gap-3"
           >
             {loading ? <i className="fas fa-cog animate-spin"></i> : <i className="fas fa-brain"></i>}
-            {loading ? 'ANALISANDO CARGO...' : 'GERAR ROTEIRO ESTRUTURADO'}
+            {loading ? s.analyzingRole : s.generate}
           </button>
         </form>
       </div>
@@ -144,11 +229,11 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
         <div className="space-y-8">
           <div className="flex items-center justify-between px-2">
             <div>
-              <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Perguntas para {script.role}</h3>
-              <p className="text-slate-400 text-sm font-medium mt-1 uppercase tracking-widest">Baseado em Competências & Comportamento</p>
+              <h3 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">{s.questionsFor(script.role)}</h3>
+              <p className="text-slate-400 text-sm font-medium mt-1 uppercase tracking-widest">{s.basedOn}</p>
             </div>
             <div className="bg-orange-500 text-white px-5 py-2 rounded-2xl font-black text-sm shadow-lg shadow-orange-500/20">
-              {script.questions.length} QUESTÕES
+              {s.questionsCount(script.questions.length)}
             </div>
           </div>
 
@@ -173,11 +258,11 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm mt-8 pt-8 border-t border-slate-100 dark:border-slate-800 relative z-10">
                   <div className="bg-slate-50 dark:bg-slate-800/50 p-6 rounded-2xl border border-slate-100 dark:border-slate-800/50">
-                    <span className="block font-black text-orange-500 uppercase tracking-widest text-[10px] mb-3">Intenção da Pergunta</span>
+                    <span className="block font-black text-orange-500 uppercase tracking-widest text-[10px] mb-3">{s.intent}</span>
                     <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed">{q.intent}</p>
                   </div>
                   <div className="bg-purple-50/50 dark:bg-purple-900/10 p-6 rounded-2xl border border-purple-100/50 dark:border-purple-900/20">
-                    <span className="block font-black text-purple-500 uppercase tracking-widest text-[10px] mb-3">Evidências de Sucesso</span>
+                    <span className="block font-black text-purple-500 uppercase tracking-widest text-[10px] mb-3">{s.evidence}</span>
                     <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed italic">"{q.expectedAnswer}"</p>
                   </div>
                 </div>
@@ -188,10 +273,10 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
           <div className="flex justify-center pt-8 no-print">
             <button 
               onClick={() => window.print()}
-              title="Imprimir roteiro completo"
+              title={s.printTitle}
               className="px-10 py-5 bg-slate-900 text-white rounded-2xl font-black hover:bg-orange-600 transition-all shadow-xl flex items-center gap-3 uppercase tracking-widest text-xs"
             >
-              <i className="fas fa-print"></i> Imprimir Roteiro Completo
+              <i className="fas fa-print"></i> {s.printScript}
             </button>
           </div>
         </div>

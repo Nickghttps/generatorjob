@@ -1,11 +1,127 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Lang, pick, useLang } from '../i18n';
 
 interface Company { id: string; email: string; companyName: string }
 interface HistoryItem { id: string; kind: 'job' | 'analysis'; title: string; createdAt: number; payload: any }
 
+const ptBR = {
+  signIn: 'Entrar',
+  close: 'Fechar',
+  loginTitle: 'Entrar na sua empresa',
+  registerTitle: 'Criar conta da empresa',
+  intro: 'Com conta, suas vagas e análises ficam salvas no seu histórico, visíveis só para você.',
+  google: 'Entrar com Google',
+  orEmail: 'ou com e-mail',
+  companyNamePh: 'Nome da empresa',
+  emailPh: 'E-mail',
+  passwordPh: 'Senha (mín. 8 caracteres)',
+  wait: 'Aguarde...',
+  createFree: 'Criar conta grátis',
+  noAccount: 'Ainda não tem conta? Criar grátis',
+  hasAccount: 'Já tem conta? Entrar',
+  savedHistory: 'Seu histórico salvo',
+  loading: 'Carregando...',
+  emptyHistory: 'Nada salvo ainda. Gere uma vaga ou analise um currículo logado e aparece aqui.',
+  signOut: 'Sair',
+  genericError: 'Não foi possível continuar.',
+  authErrors: {
+    google_nao_configurado: 'Login com Google ainda não está ativado. Use e-mail e senha.',
+    google_cancelado: 'Login com Google cancelado. Tente de novo ou use e-mail e senha.',
+    google_sessao_invalida: 'A sessão do login com Google expirou. Tente de novo.',
+    google_falhou: 'Não foi possível entrar com o Google agora. Tente de novo ou use e-mail e senha.',
+  },
+};
+type Strings = typeof ptBR;
+const STR: Record<Lang, Strings> = {
+  'pt-BR': ptBR,
+  'pt-PT': {
+    signIn: 'Iniciar sessão',
+    close: 'Fechar',
+    loginTitle: 'Iniciar sessão na sua empresa',
+    registerTitle: 'Criar conta da empresa',
+    intro: 'Com conta, as suas vagas e análises ficam guardadas no seu histórico, visíveis apenas para si.',
+    google: 'Iniciar sessão com o Google',
+    orEmail: 'ou com e-mail',
+    companyNamePh: 'Nome da empresa',
+    emailPh: 'E-mail',
+    passwordPh: 'Palavra-passe (mín. 8 caracteres)',
+    wait: 'Aguarde...',
+    createFree: 'Criar conta gratuita',
+    noAccount: 'Ainda não tem conta? Criar gratuitamente',
+    hasAccount: 'Já tem conta? Iniciar sessão',
+    savedHistory: 'O seu histórico guardado',
+    loading: 'A carregar...',
+    emptyHistory: 'Ainda não há nada guardado. Gere uma vaga ou analise um currículo com a sessão iniciada e aparecerá aqui.',
+    signOut: 'Terminar sessão',
+    genericError: 'Não foi possível continuar.',
+    authErrors: {
+      google_nao_configurado: 'O início de sessão com o Google ainda não está ativado. Utilize e-mail e palavra-passe.',
+      google_cancelado: 'Início de sessão com o Google cancelado. Tente novamente ou utilize e-mail e palavra-passe.',
+      google_sessao_invalida: 'A sessão do início de sessão com o Google expirou. Tente novamente.',
+      google_falhou: 'Não foi possível iniciar sessão com o Google agora. Tente novamente ou utilize e-mail e palavra-passe.',
+    },
+  },
+  en: {
+    signIn: 'Sign in',
+    close: 'Close',
+    loginTitle: 'Sign in to your company',
+    registerTitle: 'Create a company account',
+    intro: 'With an account, your jobs and analyses are saved in your history, visible only to you.',
+    google: 'Sign in with Google',
+    orEmail: 'or with email',
+    companyNamePh: 'Company name',
+    emailPh: 'Email',
+    passwordPh: 'Password (min. 8 characters)',
+    wait: 'Please wait...',
+    createFree: 'Create free account',
+    noAccount: "Don't have an account yet? Create one for free",
+    hasAccount: 'Already have an account? Sign in',
+    savedHistory: 'Your saved history',
+    loading: 'Loading...',
+    emptyHistory: 'Nothing saved yet. Generate a job or analyze a résumé while signed in and it will show up here.',
+    signOut: 'Sign out',
+    genericError: 'Could not continue.',
+    authErrors: {
+      google_nao_configurado: 'Sign-in with Google is not enabled yet. Use email and password.',
+      google_cancelado: 'Sign-in with Google was cancelled. Try again or use email and password.',
+      google_sessao_invalida: 'Your Google sign-in session expired. Please try again.',
+      google_falhou: 'Could not sign in with Google right now. Try again or use email and password.',
+    },
+  },
+  es: {
+    signIn: 'Iniciar sesión',
+    close: 'Cerrar',
+    loginTitle: 'Inicia sesión en tu empresa',
+    registerTitle: 'Crear cuenta de empresa',
+    intro: 'Con una cuenta, tus vacantes y análisis quedan guardados en tu historial, visibles solo para ti.',
+    google: 'Iniciar sesión con Google',
+    orEmail: 'o con correo electrónico',
+    companyNamePh: 'Nombre de la empresa',
+    emailPh: 'Correo electrónico',
+    passwordPh: 'Contraseña (mín. 8 caracteres)',
+    wait: 'Espera...',
+    createFree: 'Crear cuenta gratis',
+    noAccount: '¿Aún no tienes cuenta? Créala gratis',
+    hasAccount: '¿Ya tienes cuenta? Inicia sesión',
+    savedHistory: 'Tu historial guardado',
+    loading: 'Cargando...',
+    emptyHistory: 'Aún no hay nada guardado. Genera una vacante o analiza un currículum con la sesión iniciada y aparecerá aquí.',
+    signOut: 'Cerrar sesión',
+    genericError: 'No se pudo continuar.',
+    authErrors: {
+      google_nao_configurado: 'El inicio de sesión con Google aún no está activado. Usa correo y contraseña.',
+      google_cancelado: 'Inicio de sesión con Google cancelado. Inténtalo de nuevo o usa correo y contraseña.',
+      google_sessao_invalida: 'La sesión de inicio con Google expiró. Inténtalo de nuevo.',
+      google_falhou: 'No se pudo iniciar sesión con Google ahora. Inténtalo de nuevo o usa correo y contraseña.',
+    },
+  },
+};
+
 // Login simples da empresa + histórico salvo (só o da própria empresa).
 const AuthBar: React.FC = () => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
   const [company, setCompany] = useState<Company | null>(null);
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -13,6 +129,7 @@ const AuthBar: React.FC = () => {
   const [password, setPassword] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [error, setError] = useState('');
+  const [authErrorCode, setAuthErrorCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
@@ -31,13 +148,7 @@ const AuthBar: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const authError = params.get('auth_error');
     if (authError) {
-      const messages: Record<string, string> = {
-        google_nao_configurado: 'Login com Google ainda não está ativado. Use e-mail e senha.',
-        google_cancelado: 'Login com Google cancelado. Tente de novo ou use e-mail e senha.',
-        google_sessao_invalida: 'A sessão do login com Google expirou. Tente de novo.',
-        google_falhou: 'Não foi possível entrar com o Google agora. Tente de novo ou use e-mail e senha.',
-      };
-      setError(messages[authError] || messages.google_falhou);
+      setAuthErrorCode(authError);
       setOpen(true);
     }
     if (authError || params.get('auth')) {
@@ -48,7 +159,7 @@ const AuthBar: React.FC = () => {
   }, []);
 
   const submit = async () => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setAuthErrorCode(null);
     try {
       const res = await fetch(mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
         method: 'POST', credentials: 'include',
@@ -56,7 +167,7 @@ const AuthBar: React.FC = () => {
         body: JSON.stringify({ email, password, companyName }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Não foi possível continuar.');
+      if (!res.ok) throw new Error(data.error || s.genericError);
       setCompany(data.company); setOpen(false); setPassword('');
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
@@ -81,7 +192,7 @@ const AuthBar: React.FC = () => {
         className="h-12 px-4 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all text-xs font-black uppercase tracking-widest flex items-center gap-2"
       >
         <i className="fas fa-building"></i>
-        <span className="hidden sm:inline">{company ? company.companyName : 'Entrar'}</span>
+        <span className="hidden sm:inline">{company ? company.companyName : s.signIn}</span>
       </button>
 
       {open && createPortal(
@@ -95,15 +206,15 @@ const AuthBar: React.FC = () => {
         >
           <button
             onClick={() => setOpen(false)}
-            aria-label="Fechar"
+            aria-label={s.close}
             className="absolute right-3 top-3 h-8 w-8 rounded-full bg-slate-100 dark:bg-white/5 text-slate-500 hover:text-red-500 transition-all text-sm font-black"
           >
             ×
           </button>
           {!company ? (
             <div className="space-y-3">
-              <p className="font-black text-sm">{mode === 'login' ? 'Entrar na sua empresa' : 'Criar conta da empresa'}</p>
-              <p className="text-xs text-slate-500">Com conta, suas vagas e análises ficam salvas no seu histórico, visíveis só para você.</p>
+              <p className="font-black text-sm">{mode === 'login' ? s.loginTitle : s.registerTitle}</p>
+              <p className="text-xs text-slate-500">{s.intro}</p>
               {googleEnabled && (
                 <>
                   <a
@@ -116,44 +227,44 @@ const AuthBar: React.FC = () => {
                       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
                       <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
                     </svg>
-                    Entrar com Google
+                    {s.google}
                   </a>
                   <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-widest text-slate-400">
                     <span className="flex-1 border-t border-slate-200 dark:border-slate-800"></span>
-                    ou com e-mail
+                    {s.orEmail}
                     <span className="flex-1 border-t border-slate-200 dark:border-slate-800"></span>
                   </div>
                 </>
               )}
               {mode === 'register' && (
-                <input className={inputCls} placeholder="Nome da empresa" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                <input className={inputCls} placeholder={s.companyNamePh} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
               )}
-              <input className={inputCls} placeholder="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              <input className={inputCls} placeholder="Senha (mín. 8 caracteres)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-              {error && <p className="text-xs font-bold text-red-500">{error}</p>}
+              <input className={inputCls} placeholder={s.emailPh} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <input className={inputCls} placeholder={s.passwordPh} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              {(error || authErrorCode) && <p className="text-xs font-bold text-red-500">{error || (s.authErrors as Record<string, string>)[authErrorCode || ''] || s.authErrors.google_falhou}</p>}
               <button disabled={busy} onClick={submit} className="w-full rounded-xl bg-orange-500 text-white font-black py-3 text-sm disabled:opacity-50">
-                {busy ? 'Aguarde...' : mode === 'login' ? 'Entrar' : 'Criar conta grátis'}
+                {busy ? s.wait : mode === 'login' ? s.signIn : s.createFree}
               </button>
-              <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }} className="w-full text-xs font-bold text-slate-500 hover:text-orange-500">
-                {mode === 'login' ? 'Ainda não tem conta? Criar grátis' : 'Já tem conta? Entrar'}
+              <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setAuthErrorCode(null); }} className="w-full text-xs font-bold text-slate-500 hover:text-orange-500">
+                {mode === 'login' ? s.noAccount : s.hasAccount}
               </button>
             </div>
           ) : (
             <div className="space-y-3">
               <p className="font-black text-sm">{company.companyName}</p>
               <p className="text-xs text-slate-500">{company.email}</p>
-              <p className="text-xs font-black uppercase tracking-widest text-slate-400">Seu histórico salvo</p>
+              <p className="text-xs font-black uppercase tracking-widest text-slate-400">{s.savedHistory}</p>
               <div className="max-h-64 overflow-y-auto space-y-2">
-                {history === null && <p className="text-xs text-slate-500">Carregando...</p>}
-                {history?.length === 0 && <p className="text-xs text-slate-500">Nada salvo ainda. Gere uma vaga ou analise um currículo logado e aparece aqui.</p>}
+                {history === null && <p className="text-xs text-slate-500">{s.loading}</p>}
+                {history?.length === 0 && <p className="text-xs text-slate-500">{s.emptyHistory}</p>}
                 {history?.map((h) => (
                   <div key={h.id} className="rounded-xl bg-slate-50 dark:bg-white/5 px-3 py-2">
                     <p className="text-xs font-bold">{h.kind === 'job' ? '💼' : '📄'} {h.title}</p>
-                    <p className="text-[11px] text-slate-500">{new Date(h.createdAt).toLocaleString('pt-BR')}</p>
+                    <p className="text-[11px] text-slate-500">{new Date(h.createdAt).toLocaleString(lang)}</p>
                   </div>
                 ))}
               </div>
-              <button onClick={logout} className="w-full text-xs font-bold text-slate-500 hover:text-red-500">Sair</button>
+              <button onClick={logout} className="w-full text-xs font-bold text-slate-500 hover:text-red-500">{s.signOut}</button>
             </div>
           )}
         </div>

@@ -1,12 +1,166 @@
 import React, { useEffect, useState } from 'react';
 import { fetchPublicJob, submitPublicApplication } from '../services/geminiService';
 import { PublicJobInfo } from '../types';
+import { Lang, LanguageSelector, pick, useLang } from '../i18n';
 
 interface PublicApplicationPageProps {
   publicId: string;
   isDarkMode: boolean;
   onToggleTheme: () => void;
 }
+
+const ptBR = {
+  portal: 'Portal de Candidatura',
+  toggleTheme: 'Alternar tema',
+  toLight: 'Mudar para tema claro',
+  toDark: 'Mudar para tema escuro',
+  loadingJob: 'Carregando informações da vaga...',
+  jobNotFound: 'Vaga não encontrada',
+  loadFallback: 'Esta vaga não está disponível ou o link é inválido.',
+  receivedTitle: 'Candidatura recebida!',
+  receivedFor: 'Recebemos seu currículo para a vaga',
+  atCompany: 'na empresa',
+  receivedTail: '. Caso o seu perfil avance no processo seletivo, a equipe responsável entrará em contato pelo meio informado.',
+  openBadge: 'Candidatura Aberta',
+  nameLabel: 'Nome completo *',
+  namePh: 'Digite seu nome completo',
+  contactLabel: 'WhatsApp ou e-mail de contato *',
+  contactPh: 'Ex: (11) 99999-9999 ou seu@email.com',
+  resumeLabel: 'Seu Currículo *',
+  uploadFile: 'Enviar arquivo',
+  pasteText: 'Colar texto',
+  selectResume: 'Selecione seu currículo (PDF, DOC ou DOCX)',
+  maxSize: 'Tamanho máximo: 5 MB',
+  changeFile: 'Trocar arquivo',
+  chooseFile: 'Escolher arquivo',
+  remove: 'Remover',
+  pastePh: 'Cole aqui suas experiências profissionais, formação e principais habilidades...',
+  privacy: 'Privacidade: seus dados e currículo serão enviados exclusivamente para a empresa responsável por esta vaga.',
+  sending: 'Enviando candidatura...',
+  send: 'Enviar Candidatura',
+  errInvalidFormat: 'Formato inválido. Envie apenas arquivo PDF, DOC ou DOCX.',
+  errTooLarge: 'O arquivo excede o limite de 5 MB.',
+  errName: 'Por favor, informe seu nome completo.',
+  errContact: 'Informe um WhatsApp (com DDD) ou e-mail válido para contato.',
+  errNoFile: 'Selecione seu currículo em PDF, DOC ou DOCX (até 5 MB) ou escolha colar o texto.',
+  errShortText: 'Cole o conteúdo completo do seu currículo (mínimo de 20 caracteres).',
+  errSubmitFallback: 'Não foi possível enviar sua candidatura. Tente novamente.',
+};
+type Strings = typeof ptBR;
+const STR: Record<Lang, Strings> = {
+  'pt-BR': ptBR,
+  'pt-PT': {
+    portal: 'Portal de Candidatura',
+    toggleTheme: 'Alternar tema',
+    toLight: 'Mudar para tema claro',
+    toDark: 'Mudar para tema escuro',
+    loadingJob: 'A carregar informações da vaga...',
+    jobNotFound: 'Vaga não encontrada',
+    loadFallback: 'Esta vaga não está disponível ou a ligação é inválida.',
+    receivedTitle: 'Candidatura recebida!',
+    receivedFor: 'Recebemos o seu currículo para a vaga',
+    atCompany: 'na empresa',
+    receivedTail: '. Caso o seu perfil avance no processo de seleção, a equipa responsável entrará em contacto através do meio indicado.',
+    openBadge: 'Candidatura Aberta',
+    nameLabel: 'Nome completo *',
+    namePh: 'Introduza o seu nome completo',
+    contactLabel: 'WhatsApp ou e-mail de contacto *',
+    contactPh: 'Ex.: 912 345 678 ou o-seu@email.com',
+    resumeLabel: 'O Seu Currículo *',
+    uploadFile: 'Enviar ficheiro',
+    pasteText: 'Colar texto',
+    selectResume: 'Selecione o seu currículo (PDF, DOC ou DOCX)',
+    maxSize: 'Tamanho máximo: 5 MB',
+    changeFile: 'Trocar ficheiro',
+    chooseFile: 'Escolher ficheiro',
+    remove: 'Remover',
+    pastePh: 'Cole aqui as suas experiências profissionais, formação e principais competências...',
+    privacy: 'Privacidade: os seus dados e currículo serão enviados exclusivamente para a empresa responsável por esta vaga.',
+    sending: 'A enviar candidatura...',
+    send: 'Enviar Candidatura',
+    errInvalidFormat: 'Formato inválido. Envie apenas ficheiro PDF, DOC ou DOCX.',
+    errTooLarge: 'O ficheiro excede o limite de 5 MB.',
+    errName: 'Por favor, indique o seu nome completo.',
+    errContact: 'Indique um número de telemóvel (WhatsApp) ou e-mail válido para contacto.',
+    errNoFile: 'Selecione o seu currículo em PDF, DOC ou DOCX (até 5 MB) ou escolha colar o texto.',
+    errShortText: 'Cole o conteúdo completo do seu currículo (mínimo de 20 caracteres).',
+    errSubmitFallback: 'Não foi possível enviar a sua candidatura. Tente novamente.',
+  },
+  en: {
+    portal: 'Application Portal',
+    toggleTheme: 'Toggle theme',
+    toLight: 'Switch to light theme',
+    toDark: 'Switch to dark theme',
+    loadingJob: 'Loading job information...',
+    jobNotFound: 'Job not found',
+    loadFallback: 'This job is not available or the link is invalid.',
+    receivedTitle: 'Application received!',
+    receivedFor: 'We received your résumé for the',
+    atCompany: 'position at',
+    receivedTail: '. If your profile moves forward in the selection process, the hiring team will contact you using the details you provided.',
+    openBadge: 'Applications Open',
+    nameLabel: 'Full name *',
+    namePh: 'Enter your full name',
+    contactLabel: 'WhatsApp or contact email *',
+    contactPh: 'E.g. +1 555 000-0000 or you@email.com',
+    resumeLabel: 'Your Résumé *',
+    uploadFile: 'Upload file',
+    pasteText: 'Paste text',
+    selectResume: 'Select your résumé (PDF, DOC or DOCX)',
+    maxSize: 'Maximum size: 5 MB',
+    changeFile: 'Change file',
+    chooseFile: 'Choose file',
+    remove: 'Remove',
+    pastePh: 'Paste your work experience, education and key skills here...',
+    privacy: 'Privacy: your details and résumé will be sent exclusively to the company responsible for this job.',
+    sending: 'Sending application...',
+    send: 'Send Application',
+    errInvalidFormat: 'Invalid format. Please upload only a PDF, DOC or DOCX file.',
+    errTooLarge: 'The file exceeds the 5 MB limit.',
+    errName: 'Please enter your full name.',
+    errContact: 'Enter a valid WhatsApp number (with area code) or email for contact.',
+    errNoFile: 'Select your résumé in PDF, DOC or DOCX (up to 5 MB) or choose to paste the text.',
+    errShortText: 'Paste the full content of your résumé (minimum 20 characters).',
+    errSubmitFallback: 'Could not send your application. Please try again.',
+  },
+  es: {
+    portal: 'Portal de Postulación',
+    toggleTheme: 'Cambiar tema',
+    toLight: 'Cambiar a tema claro',
+    toDark: 'Cambiar a tema oscuro',
+    loadingJob: 'Cargando información de la vacante...',
+    jobNotFound: 'Vacante no encontrada',
+    loadFallback: 'Esta vacante no está disponible o el enlace no es válido.',
+    receivedTitle: '¡Postulación recibida!',
+    receivedFor: 'Recibimos tu currículum para la vacante',
+    atCompany: 'en la empresa',
+    receivedTail: '. Si tu perfil avanza en el proceso de selección, el equipo responsable se pondrá en contacto por el medio indicado.',
+    openBadge: 'Postulación Abierta',
+    nameLabel: 'Nombre completo *',
+    namePh: 'Escribe tu nombre completo',
+    contactLabel: 'WhatsApp o correo de contacto *',
+    contactPh: 'Ej.: +34 612 345 678 o tu@email.com',
+    resumeLabel: 'Tu Currículum *',
+    uploadFile: 'Subir archivo',
+    pasteText: 'Pegar texto',
+    selectResume: 'Selecciona tu currículum (PDF, DOC o DOCX)',
+    maxSize: 'Tamaño máximo: 5 MB',
+    changeFile: 'Cambiar archivo',
+    chooseFile: 'Elegir archivo',
+    remove: 'Quitar',
+    pastePh: 'Pega aquí tu experiencia profesional, formación y principales habilidades...',
+    privacy: 'Privacidad: tus datos y currículum se enviarán exclusivamente a la empresa responsable de esta vacante.',
+    sending: 'Enviando postulación...',
+    send: 'Enviar Postulación',
+    errInvalidFormat: 'Formato no válido. Sube solo un archivo PDF, DOC o DOCX.',
+    errTooLarge: 'El archivo supera el límite de 5 MB.',
+    errName: 'Por favor, indica tu nombre completo.',
+    errContact: 'Indica un WhatsApp (con código de área) o un correo válido de contacto.',
+    errNoFile: 'Selecciona tu currículum en PDF, DOC o DOCX (hasta 5 MB) o elige pegar el texto.',
+    errShortText: 'Pega el contenido completo de tu currículum (mínimo 20 caracteres).',
+    errSubmitFallback: 'No se pudo enviar tu postulación. Inténtalo de nuevo.',
+  },
+};
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = ['.pdf', '.doc', '.docx'];
@@ -16,6 +170,8 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
   isDarkMode,
   onToggleTheme,
 }) => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
   const [job, setJob] = useState<PublicJobInfo | null>(null);
   const [loadingJob, setLoadingJob] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -42,7 +198,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
       })
       .catch((err: any) => {
         if (!active) return;
-        setLoadError(err?.message || 'Esta vaga não está disponível ou o link é inválido.');
+        setLoadError(err?.message || s.loadFallback);
       })
       .finally(() => {
         if (active) setLoadingJob(false);
@@ -64,14 +220,14 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
     const lowerName = file.name.toLowerCase();
     const validExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
     if (!validExt) {
-      setFormError('Formato inválido. Envie apenas arquivo PDF, DOC ou DOCX.');
+      setFormError(s.errInvalidFormat);
       e.target.value = '';
       setResumeFile(null);
       return;
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setFormError('O arquivo excede o limite de 5 MB.');
+      setFormError(s.errTooLarge);
       e.target.value = '';
       setResumeFile(null);
       return;
@@ -88,14 +244,14 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
     const cleanContact = contact.trim();
 
     if (cleanName.length < 2) {
-      setFormError('Por favor, informe seu nome completo.');
+      setFormError(s.errName);
       return;
     }
 
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanContact);
     const digitCount = cleanContact.replace(/\D/g, '').length;
     if (!isEmail && (digitCount < 8 || digitCount > 20)) {
-      setFormError('Informe um WhatsApp (com DDD) ou e-mail válido para contato.');
+      setFormError(s.errContact);
       return;
     }
 
@@ -105,14 +261,14 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
 
     if (resumeMode === 'file') {
       if (!resumeFile) {
-        setFormError('Selecione seu currículo em PDF, DOC ou DOCX (até 5 MB) ou escolha colar o texto.');
+        setFormError(s.errNoFile);
         return;
       }
       formData.append('resumeFile', resumeFile);
     } else {
       const cleanText = resumeText.trim();
       if (cleanText.length < 20) {
-        setFormError('Cole o conteúdo completo do seu currículo (mínimo de 20 caracteres).');
+        setFormError(s.errShortText);
         return;
       }
       formData.append('resumeText', cleanText);
@@ -123,7 +279,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
       await submitPublicApplication(publicId, formData);
       setSubmitted(true);
     } catch (err: any) {
-      setFormError(err?.message || 'Não foi possível enviar sua candidatura. Tente novamente.');
+      setFormError(err?.message || s.errSubmitFallback);
     } finally {
       setSubmitting(false);
     }
@@ -144,20 +300,23 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                   <span className="text-orange-500">Job</span>
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                  Portal de Candidatura
+                  {s.portal}
                 </span>
               </div>
             </div>
 
+            <div className="flex items-center gap-2 sm:gap-3">
+              <LanguageSelector compact />
             <button
               type="button"
               onClick={onToggleTheme}
-              aria-label="Alternar tema"
-              title={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+              aria-label={s.toggleTheme}
+              title={isDarkMode ? s.toLight : s.toDark}
               className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-105 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
             >
               <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'} text-lg`}></i>
             </button>
+            </div>
           </div>
         </div>
       </header>
@@ -167,7 +326,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
           {loadingJob && (
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 p-12 sm:p-16 text-center shadow-xl">
               <div className="w-16 h-16 border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin mx-auto mb-6"></div>
-              <p className="text-lg font-black text-slate-800 dark:text-white">Carregando informações da vaga...</p>
+              <p className="text-lg font-black text-slate-800 dark:text-white">{s.loadingJob}</p>
             </div>
           )}
 
@@ -177,7 +336,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                 <i className="fas fa-link-slash"></i>
               </div>
               <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-                Vaga não encontrada
+                {s.jobNotFound}
               </h1>
               <p className="text-slate-500 dark:text-slate-400 font-medium leading-relaxed">
                 {loadError}
@@ -192,18 +351,18 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
               </div>
               <div className="space-y-3">
                 <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-                  Candidatura recebida!
+                  {s.receivedTitle}
                 </h1>
                 <p className="text-slate-600 dark:text-slate-300 font-medium leading-relaxed">
-                  Recebemos seu currículo para a vaga{' '}
+                  {s.receivedFor}{' '}
                   <strong className="text-slate-900 dark:text-white">{job.title}</strong>
                   {job.companyName ? (
                     <>
                       {' '}
-                      na empresa <strong className="text-slate-900 dark:text-white">{job.companyName}</strong>
+                      {s.atCompany} <strong className="text-slate-900 dark:text-white">{job.companyName}</strong>
                     </>
                   ) : null}
-                  . Caso o seu perfil avance no processo seletivo, a equipe responsável entrará em contato pelo meio informado.
+                  {s.receivedTail}
                 </p>
               </div>
             </div>
@@ -215,7 +374,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                 <div className="absolute top-0 right-0 w-72 h-72 bg-orange-500/10 blur-[100px] rounded-full -mr-20 -mt-20"></div>
                 <div className="relative z-10 space-y-3">
                   <span className="inline-block bg-orange-500 text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-widest">
-                    Candidatura Aberta
+                    {s.openBadge}
                   </span>
                   <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
                     {job.title}
@@ -239,28 +398,28 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
 
                 <div className="space-y-2.5">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
-                    Nome completo *
+                    {s.nameLabel}
                   </label>
                   <input
                     type="text"
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Digite seu nome completo"
+                    placeholder={s.namePh}
                     className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-semibold"
                   />
                 </div>
 
                 <div className="space-y-2.5">
                   <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 block">
-                    WhatsApp ou e-mail de contato *
+                    {s.contactLabel}
                   </label>
                   <input
                     type="text"
                     required
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
-                    placeholder="Ex: (11) 99999-9999 ou seu@email.com"
+                    placeholder={s.contactPh}
                     className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-semibold"
                   />
                 </div>
@@ -268,7 +427,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                 <div className="space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">
-                      Seu Currículo *
+                      {s.resumeLabel}
                     </label>
                     <div className="inline-flex bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
                       <button
@@ -283,7 +442,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                             : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
-                        Enviar arquivo
+                        {s.uploadFile}
                       </button>
                       <button
                         type="button"
@@ -297,7 +456,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                             : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
                         }`}
                       >
-                        Colar texto
+                        {s.pasteText}
                       </button>
                     </div>
                   </div>
@@ -309,17 +468,17 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                       </div>
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                          {resumeFile ? resumeFile.name : 'Selecione seu currículo (PDF, DOC ou DOCX)'}
+                          {resumeFile ? resumeFile.name : s.selectResume}
                         </p>
                         <p className="text-xs text-slate-400">
                           {resumeFile
                             ? `${(resumeFile.size / (1024 * 1024)).toFixed(2)} MB`
-                            : 'Tamanho máximo: 5 MB'}
+                            : s.maxSize}
                         </p>
                       </div>
                       <div className="flex justify-center gap-3 pt-1">
                         <label className="cursor-pointer px-5 py-2.5 rounded-xl bg-slate-950 dark:bg-white text-white dark:text-slate-950 text-xs font-black uppercase tracking-wider hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white transition-all">
-                          {resumeFile ? 'Trocar arquivo' : 'Escolher arquivo'}
+                          {resumeFile ? s.changeFile : s.chooseFile}
                           <input
                             type="file"
                             accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -333,7 +492,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                             onClick={() => setResumeFile(null)}
                             className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-500 hover:text-red-500 transition-all"
                           >
-                            Remover
+                            {s.remove}
                           </button>
                         )}
                       </div>
@@ -342,7 +501,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                     <textarea
                       value={resumeText}
                       onChange={(e) => setResumeText(e.target.value)}
-                      placeholder="Cole aqui suas experiências profissionais, formação e principais habilidades..."
+                      placeholder={s.pastePh}
                       className="w-full h-56 px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none resize-none text-sm font-medium leading-relaxed"
                     />
                   )}
@@ -351,7 +510,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                 <div className="flex items-start gap-3 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5">
                   <i className="fas fa-shield-halved text-purple-500 mt-0.5 shrink-0"></i>
                   <span>
-                    Privacidade: seus dados e currículo serão enviados exclusivamente para a empresa responsável por esta vaga.
+                    {s.privacy}
                   </span>
                 </div>
 
@@ -363,12 +522,12 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                   {submitting ? (
                     <>
                       <i className="fas fa-spinner animate-spin"></i>
-                      <span>Enviando candidatura...</span>
+                      <span>{s.sending}</span>
                     </>
                   ) : (
                     <>
                       <i className="fas fa-paper-plane"></i>
-                      <span>Enviar Candidatura</span>
+                      <span>{s.send}</span>
                     </>
                   )}
                 </button>

@@ -8,6 +8,14 @@ import InterviewPrep from './components/InterviewPrep';
 import HistoryView from './components/HistoryView';
 import PublicApplicationPage from './components/PublicApplicationPage';
 import AuthBar from './components/AuthBar';
+import { useLang, pick, LanguageSelector, Lang } from './i18n';
+
+const STR: Record<Lang, any> = {
+ 'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
+ 'pt-PT': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', trial:'Modo de teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Crie Vagas de', heroB:'Alto Desempenho', heroSub:'Atraia talentos de nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
+ en: { jobs:'Jobs', ranking:'Ranking', interviews:'Interviews', history:'History', themeLight:'Switch to light theme', themeDark:'Switch to dark theme', themeToggle:'Toggle theme', closeMenu:'Close navigation menu', openMenu:'Open navigation menu', trial:'Trial mode', trialTitle:'Limits available in this free trial', jobsLeft:'Jobs left:', analysesLeft:'Analyses left:', heroA:'Create', heroB:'High-Performance Jobs', heroSub:'Attract A-level talent with job descriptions optimized by artificial intelligence.', footer:'AI for recruiters who do not waste time on manual screening.', usageErr:'Error loading trial limits:' },
+ es: { jobs:'Vacantes', ranking:'Ranking', interviews:'Entrevistas', history:'Historial', themeLight:'Cambiar a tema claro', themeDark:'Cambiar a tema oscuro', themeToggle:'Alternar tema', closeMenu:'Cerrar menú de navegación', openMenu:'Abrir menú de navegación', trial:'Modo de prueba', trialTitle:'Límites disponibles en esta prueba gratuita', jobsLeft:'Vacantes restantes:', analysesLeft:'Análisis restantes:', heroA:'Crea Vacantes de', heroB:'Alto Rendimiento', heroSub:'Atrae talento de nivel A con descripciones optimizadas por inteligencia artificial.', footer:'IA para reclutadores que no pierden tiempo en selecciones manuales.', usageErr:'Error al cargar los límites de prueba:' },
+};
 
 const getPublicApplicationId = (): string | null => {
   if (typeof window === 'undefined') return null;
@@ -16,6 +24,8 @@ const getPublicApplicationId = (): string | null => {
 };
 
 const App: React.FC = () => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
   const [publicApplyId] = useState<string | null>(() => getPublicApplicationId());
   const [currentView, setCurrentView] = useState<AppView>('generator');
   const [preSelectedJob, setPreSelectedJob] = useState<string>('');
@@ -34,7 +44,7 @@ const App: React.FC = () => {
       const latest = await fetchUsageStatus();
       setUsage(latest);
     } catch (err) {
-      console.error('Erro ao carregar limites de teste:', err);
+      console.error(s.usageErr, err);
     }
   }, [publicApplyId]);
 
@@ -80,10 +90,10 @@ const App: React.FC = () => {
   };
 
   const navItems: { id: AppView; label: string; icon: string }[] = [
-    { id: 'generator', label: 'Vagas', icon: 'fa-briefcase' },
-    { id: 'analyst', label: 'Ranking', icon: 'fa-chart-simple' },
-    { id: 'interview', label: 'Entrevistas', icon: 'fa-comments' },
-    { id: 'history', label: 'Histórico', icon: 'fa-box-archive' }
+    { id: 'generator', label: s.jobs, icon: 'fa-briefcase' },
+    { id: 'analyst', label: s.ranking, icon: 'fa-chart-simple' },
+    { id: 'interview', label: s.interviews, icon: 'fa-comments' },
+    { id: 'history', label: s.history, icon: 'fa-box-archive' }
   ];
 
   const handleSelectView = (view: AppView) => {
@@ -133,12 +143,13 @@ const App: React.FC = () => {
 
               <div className="w-px h-8 bg-slate-200 dark:bg-slate-800 mx-2 hidden sm:block"></div>
 
+              <LanguageSelector compact />
               <AuthBar />
 
               <button 
                 onClick={toggleTheme}
-                aria-label="Alternar tema"
-                title={isDarkMode ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+                aria-label={s.themeToggle}
+                title={isDarkMode ? s.themeLight : s.themeDark}
                 className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-110 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
               >
                 <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'} text-xl`}></i>
@@ -147,8 +158,8 @@ const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                aria-label={isMobileMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
-                title={isMobileMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+                aria-label={isMobileMenuOpen ? s.closeMenu : s.openMenu}
+                title={isMobileMenuOpen ? s.closeMenu : s.openMenu}
                 aria-expanded={isMobileMenuOpen}
                 className="md:hidden w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
               >
@@ -188,22 +199,22 @@ const App: React.FC = () => {
             <div className="flex justify-end mb-6 no-print">
               <div
                 className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 rounded-xl bg-white/80 dark:bg-white/5 border border-slate-200/80 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400"
-                title="Limites disponíveis neste período de teste gratuito"
+                title={s.trialTitle}
               >
                 <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                   <i className="fas fa-vial text-orange-500 text-[11px]"></i>
-                  Modo teste
+                  {s.trial}
                 </span>
                 <span className="text-slate-300 dark:text-slate-700">•</span>
                 <span>
-                  Vagas restantes:{' '}
+                  {s.jobsLeft}{' '}
                   <strong className={usage.jobsRemaining === 0 ? 'text-orange-500' : 'text-slate-800 dark:text-slate-200'}>
                     {usage.jobsRemaining}/{usage.jobsLimit}
                   </strong>
                 </span>
                 <span className="text-slate-300 dark:text-slate-700">•</span>
                 <span>
-                  Análises restantes:{' '}
+                  {s.analysesLeft}{' '}
                   <strong className={usage.resumesRemaining === 0 ? 'text-orange-500' : 'text-slate-800 dark:text-slate-200'}>
                     {usage.resumesRemaining}/{usage.resumesLimit}
                   </strong>
@@ -216,10 +227,10 @@ const App: React.FC = () => {
             <div className="space-y-4">
               <div className="text-center mb-16 no-print">
                 <h1 className="text-6xl font-black mb-4 dark:text-white tracking-tighter">
-                  Gere Vagas de <span className="gradient-text">Alta Performance</span>
+                  {s.heroA} <span className="gradient-text">{s.heroB}</span>
                 </h1>
                 <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-xl font-medium">
-                  Atraia talentos nível A com descrições otimizadas pela inteligência do Gemini.
+                  {s.heroSub}
                 </p>
               </div>
               <JobGenerator
@@ -265,7 +276,7 @@ const App: React.FC = () => {
             <span className="text-2xl font-black dark:text-white tracking-tighter uppercase">GeneratorJob</span>
           </div>
           <p className="text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest max-w-md mx-auto leading-relaxed">
-            IA para Recrutadores que não perdem tempo com triagens manuais.
+            {s.footer}
           </p>
           <div className="mt-10 flex justify-center gap-8">
             <a 

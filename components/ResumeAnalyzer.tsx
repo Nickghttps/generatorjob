@@ -8,6 +8,7 @@ import {
 } from '../services/geminiService';
 import { CandidateAnalysis, InterviewPrefill, JobDescription, UsageStatus } from '../types';
 import TrialLimitNotice from './TrialLimitNotice';
+import { Lang, pick, useLang } from '../i18n';
 
 interface ResumeAnalyzerProps {
   preFilledJob?: string;
@@ -18,14 +19,317 @@ interface ResumeAnalyzerProps {
   onRefreshUsage?: () => Promise<void>;
 }
 
-const buildInterviewPrefill = (candidate: CandidateAnalysis): InterviewPrefill => {
+
+const STR_PT_BR = {
+  closeNotice: 'Fechar aviso',
+  syncUpdated: 'Candidaturas recebidas atualizadas no Ranking.',
+  syncNone: 'Nenhuma candidatura recebida por link público ainda.',
+  syncError: 'Não foi possível atualizar as candidaturas no momento.',
+  fillFields: 'Por favor, preencha o nome do candidato, descrição da vaga e currículo.',
+  analysisSuccess: (name: string) => `Análise concluída com sucesso para ${name}!`,
+  analysisError: 'Erro ao realizar a análise do currículo. Tente novamente.',
+  manualEntry: 'Entrada Manual',
+  candidateNamePh: 'Nome do Candidato',
+  context: 'Contexto',
+  savedJobs: 'Vagas Salvas...',
+  jobDescPh: 'Descrição da Vaga...',
+  resumePh: 'Conteúdo do Currículo...',
+  privacy: 'Privacidade: os dados do currículo são usados somente para a análise.',
+  analyzing: 'Analisando...',
+  limitReached: 'Limite do Teste Atingido',
+  instantAnalysis: 'Análise Instantânea IA',
+  trialRemaining: (r: number, l: number) => `Modo de teste: restam ${r} de ${l} análises de currículo.`,
+  analysisResult: 'Resultado da Análise',
+  match: 'Compatibilidade',
+  prepareInterview: 'Preparar Entrevista',
+  overallAssessment: 'Parecer Geral',
+  strengths: 'Pontos Fortes',
+  noStrengths: 'Nenhum ponto forte destacado.',
+  gaps: 'Lacunas nos Requisitos',
+  noGaps: 'Nenhuma lacuna relevante identificada.',
+  evidence: 'Trechos do Currículo que Sustentam a Avaliação',
+  noEvidence: 'Nenhum trecho literal extraído para esta análise.',
+  rankingTitle: 'Ranking de Talentos',
+  rankingSubtitle: 'Triagem inteligente baseada em aderência técnica e comportamental.',
+  refresh: 'Atualizar',
+  refreshTitle: 'Atualizar candidaturas recebidas pelos links públicos',
+  searchPh: 'Pesquisar...',
+  filterAllJobs: 'Filtro: Todas Vagas',
+  pendingTitle: 'Seu teste gratuito de análises terminou — candidaturas continuam sendo guardadas',
+  pendingDesc: 'Novas candidaturas recebidas pelo link público continuam entrando no Ranking como "Aguardando análise", sem consumir IA. Entre em contato para conhecer os planos.',
+  knowPlans: 'Conhecer planos',
+  colPosition: 'Posição',
+  colSource: 'Origem',
+  colCandidate: 'Candidato',
+  colMatch: 'Compatibilidade',
+  colActions: 'Ações',
+  receivedViaPublicLink: 'Recebido pelo Link Público',
+  publicLink: 'Link Público',
+  manual: 'Manual',
+  selected: 'Selecionado',
+  awaiting: 'Aguardando análise',
+  details: 'Detalhes',
+  detailsTitle: 'Ver detalhes da avaliação',
+  detailsOf: (name: string) => `Ver detalhes de ${name}`,
+  interview: 'Entrevista',
+  interviewTitle: 'Gerar roteiro de entrevista para este candidato',
+  interviewFor: (name: string) => `Gerar entrevista para ${name}`,
+  delete: 'Excluir',
+  deleteTitle: 'Excluir candidato',
+  deleteName: (name: string) => `Excluir ${name}`,
+  evalDetails: 'Detalhes da Avaliação',
+  closeDetails: 'Fechar detalhes',
+  matchWithJob: 'Compatibilidade com a Vaga',
+  noStrengthsRecorded: 'Nenhum ponto forte registrado.',
+  noEvidenceRecorded: 'Nenhum trecho literal registrado para esta análise.',
+  suggestedQuestions: 'Perguntas Sugeridas',
+  close: 'Fechar',
+  prefillCandidate: (name: string, pct: number) => `Candidato: ${name} (${pct}% de compatibilidade)`,
+  prefillGaps: (list: string) => `Lacunas a investigar: ${list}`,
+  prefillStrengths: (list: string) => `Pontos fortes a validar: ${list}`,
+  metaLocation: 'Local',
+  metaWorkModel: 'Modelo de trabalho',
+  metaSalary: 'Salário',
+  metaRequirements: 'Requisitos',
+  workModelLabel: (v: string) => v,
+  sourceLabel: (v: string) => v,
+};
+type Str = typeof STR_PT_BR;
+const STR: Record<Lang, Str> = {
+  'pt-BR': STR_PT_BR,
+  'pt-PT': {
+    closeNotice: 'Fechar aviso',
+    syncUpdated: 'Candidaturas recebidas atualizadas no Ranking.',
+    syncNone: 'Ainda não há candidaturas recebidas por ligação pública.',
+    syncError: 'Não foi possível atualizar as candidaturas neste momento.',
+    fillFields: 'Preencha o nome do candidato, a descrição da vaga e o currículo.',
+    analysisSuccess: (name) => `Análise concluída com sucesso para ${name}!`,
+    analysisError: 'Erro ao realizar a análise do currículo. Tente novamente.',
+    manualEntry: 'Entrada Manual',
+    candidateNamePh: 'Nome do Candidato',
+    context: 'Contexto',
+    savedJobs: 'Vagas Guardadas...',
+    jobDescPh: 'Descrição da Vaga...',
+    resumePh: 'Conteúdo do Currículo...',
+    privacy: 'Privacidade: os dados do currículo são usados apenas para a análise.',
+    analyzing: 'A analisar...',
+    limitReached: 'Limite do Teste Atingido',
+    instantAnalysis: 'Análise Instantânea IA',
+    trialRemaining: (r, l) => `Modo de teste: restam ${r} de ${l} análises de currículo.`,
+    analysisResult: 'Resultado da Análise',
+    match: 'Compatibilidade',
+    prepareInterview: 'Preparar Entrevista',
+    overallAssessment: 'Parecer Geral',
+    strengths: 'Pontos Fortes',
+    noStrengths: 'Nenhum ponto forte destacado.',
+    gaps: 'Lacunas nos Requisitos',
+    noGaps: 'Nenhuma lacuna relevante identificada.',
+    evidence: 'Excertos do Currículo que Sustentam a Avaliação',
+    noEvidence: 'Nenhum excerto literal extraído para esta análise.',
+    rankingTitle: 'Ranking de Talentos',
+    rankingSubtitle: 'Seleção inteligente com base na adequação técnica e comportamental.',
+    refresh: 'Atualizar',
+    refreshTitle: 'Atualizar candidaturas recebidas pelas ligações públicas',
+    searchPh: 'Pesquisar...',
+    filterAllJobs: 'Filtro: Todas as Vagas',
+    pendingTitle: 'O seu teste gratuito de análises terminou — as candidaturas continuam a ser guardadas',
+    pendingDesc: 'Novas candidaturas recebidas pela ligação pública continuam a entrar no Ranking como "A aguardar análise", sem consumir IA. Entre em contacto para conhecer os planos.',
+    knowPlans: 'Conhecer planos',
+    colPosition: 'Posição',
+    colSource: 'Origem',
+    colCandidate: 'Candidato',
+    colMatch: 'Compatibilidade',
+    colActions: 'Ações',
+    receivedViaPublicLink: 'Recebido pela Ligação Pública',
+    publicLink: 'Ligação Pública',
+    manual: 'Manual',
+    selected: 'Selecionado',
+    awaiting: 'A aguardar análise',
+    details: 'Detalhes',
+    detailsTitle: 'Ver detalhes da avaliação',
+    detailsOf: (name) => `Ver detalhes de ${name}`,
+    interview: 'Entrevista',
+    interviewTitle: 'Gerar guião de entrevista para este candidato',
+    interviewFor: (name) => `Gerar entrevista para ${name}`,
+    delete: 'Eliminar',
+    deleteTitle: 'Eliminar candidato',
+    deleteName: (name) => `Eliminar ${name}`,
+    evalDetails: 'Detalhes da Avaliação',
+    closeDetails: 'Fechar detalhes',
+    matchWithJob: 'Compatibilidade com a Vaga',
+    noStrengthsRecorded: 'Nenhum ponto forte registado.',
+    noEvidenceRecorded: 'Nenhum excerto literal registado para esta análise.',
+    suggestedQuestions: 'Perguntas Sugeridas',
+    close: 'Fechar',
+    prefillCandidate: (name, pct) => `Candidato: ${name} (${pct}% de compatibilidade)`,
+    prefillGaps: (list) => `Lacunas a investigar: ${list}`,
+    prefillStrengths: (list) => `Pontos fortes a validar: ${list}`,
+    metaLocation: 'Local',
+    metaWorkModel: 'Modelo de trabalho',
+    metaSalary: 'Salário',
+    metaRequirements: 'Requisitos',
+    workModelLabel: (v) => v,
+    sourceLabel: (v) => (v === 'Link Público' ? 'Ligação Pública' : v),
+  },
+  en: {
+    closeNotice: 'Close notice',
+    syncUpdated: 'Received applications updated in the Ranking.',
+    syncNone: 'No applications received through a public link yet.',
+    syncError: 'Could not update applications right now.',
+    fillFields: 'Please fill in the candidate name, job description and résumé.',
+    analysisSuccess: (name) => `Analysis completed successfully for ${name}!`,
+    analysisError: 'Error analyzing the résumé. Please try again.',
+    manualEntry: 'Manual Entry',
+    candidateNamePh: 'Candidate Name',
+    context: 'Context',
+    savedJobs: 'Saved Jobs...',
+    jobDescPh: 'Job Description...',
+    resumePh: 'Résumé Content...',
+    privacy: 'Privacy: résumé data is used only for the analysis.',
+    analyzing: 'Analyzing...',
+    limitReached: 'Trial Limit Reached',
+    instantAnalysis: 'Instant AI Analysis',
+    trialRemaining: (r, l) => `Trial mode: ${r} of ${l} résumé analyses left.`,
+    analysisResult: 'Analysis Result',
+    match: 'Match',
+    prepareInterview: 'Prepare Interview',
+    overallAssessment: 'Overall Assessment',
+    strengths: 'Strengths',
+    noStrengths: 'No strengths highlighted.',
+    gaps: 'Requirement Gaps',
+    noGaps: 'No relevant gaps identified.',
+    evidence: 'Résumé Excerpts Supporting the Assessment',
+    noEvidence: 'No literal excerpt extracted for this analysis.',
+    rankingTitle: 'Talent Ranking',
+    rankingSubtitle: 'Smart screening based on technical and behavioral fit.',
+    refresh: 'Refresh',
+    refreshTitle: 'Update applications received through public links',
+    searchPh: 'Search...',
+    filterAllJobs: 'Filter: All Jobs',
+    pendingTitle: 'Your free analysis trial has ended — applications are still being saved',
+    pendingDesc: 'New applications received through the public link keep entering the Ranking as "Awaiting analysis", without using AI. Get in touch to see the plans.',
+    knowPlans: 'See plans',
+    colPosition: 'Position',
+    colSource: 'Source',
+    colCandidate: 'Candidate',
+    colMatch: 'Match',
+    colActions: 'Actions',
+    receivedViaPublicLink: 'Received via Public Link',
+    publicLink: 'Public Link',
+    manual: 'Manual',
+    selected: 'Selected',
+    awaiting: 'Awaiting analysis',
+    details: 'Details',
+    detailsTitle: 'View assessment details',
+    detailsOf: (name) => `View details for ${name}`,
+    interview: 'Interview',
+    interviewTitle: 'Generate interview script for this candidate',
+    interviewFor: (name) => `Generate interview for ${name}`,
+    delete: 'Delete',
+    deleteTitle: 'Delete candidate',
+    deleteName: (name) => `Delete ${name}`,
+    evalDetails: 'Assessment Details',
+    closeDetails: 'Close details',
+    matchWithJob: 'Job Match',
+    noStrengthsRecorded: 'No strengths recorded.',
+    noEvidenceRecorded: 'No literal excerpt recorded for this analysis.',
+    suggestedQuestions: 'Suggested Questions',
+    close: 'Close',
+    prefillCandidate: (name, pct) => `Candidate: ${name} (${pct}% match)`,
+    prefillGaps: (list) => `Gaps to investigate: ${list}`,
+    prefillStrengths: (list) => `Strengths to validate: ${list}`,
+    metaLocation: 'Location',
+    metaWorkModel: 'Work model',
+    metaSalary: 'Salary',
+    metaRequirements: 'Requirements',
+    workModelLabel: (v) =>
+      v === 'Presencial' ? 'On-site' : v === 'Híbrido' ? 'Hybrid' : v === 'Remoto' ? 'Remote' : v,
+    sourceLabel: (v) => (v === 'Link Público' ? 'Public Link' : v),
+  },
+  es: {
+    closeNotice: 'Cerrar aviso',
+    syncUpdated: 'Postulaciones recibidas actualizadas en el Ranking.',
+    syncNone: 'Aún no hay postulaciones recibidas por enlace público.',
+    syncError: 'No se pudieron actualizar las postulaciones en este momento.',
+    fillFields: 'Completa el nombre del candidato, la descripción de la vacante y el currículum.',
+    analysisSuccess: (name) => `¡Análisis completado con éxito para ${name}!`,
+    analysisError: 'Error al analizar el currículum. Inténtalo de nuevo.',
+    manualEntry: 'Entrada Manual',
+    candidateNamePh: 'Nombre del Candidato',
+    context: 'Contexto',
+    savedJobs: 'Vacantes Guardadas...',
+    jobDescPh: 'Descripción de la Vacante...',
+    resumePh: 'Contenido del Currículum...',
+    privacy: 'Privacidad: los datos del currículum se usan solo para el análisis.',
+    analyzing: 'Analizando...',
+    limitReached: 'Límite de la Prueba Alcanzado',
+    instantAnalysis: 'Análisis Instantáneo IA',
+    trialRemaining: (r, l) => `Modo de prueba: quedan ${r} de ${l} análisis de currículum.`,
+    analysisResult: 'Resultado del Análisis',
+    match: 'Compatibilidad',
+    prepareInterview: 'Preparar Entrevista',
+    overallAssessment: 'Evaluación General',
+    strengths: 'Puntos Fuertes',
+    noStrengths: 'Ningún punto fuerte destacado.',
+    gaps: 'Brechas en los Requisitos',
+    noGaps: 'Ninguna brecha relevante identificada.',
+    evidence: 'Fragmentos del Currículum que Respaldan la Evaluación',
+    noEvidence: 'Ningún fragmento literal extraído para este análisis.',
+    rankingTitle: 'Ranking de Talentos',
+    rankingSubtitle: 'Selección inteligente basada en adecuación técnica y conductual.',
+    refresh: 'Actualizar',
+    refreshTitle: 'Actualizar postulaciones recibidas por los enlaces públicos',
+    searchPh: 'Buscar...',
+    filterAllJobs: 'Filtro: Todas las Vacantes',
+    pendingTitle: 'Tu prueba gratuita de análisis terminó — las postulaciones siguen guardándose',
+    pendingDesc: 'Las nuevas postulaciones recibidas por el enlace público siguen entrando en el Ranking como "Esperando análisis", sin consumir IA. Contáctanos para conocer los planes.',
+    knowPlans: 'Conocer planes',
+    colPosition: 'Posición',
+    colSource: 'Origen',
+    colCandidate: 'Candidato',
+    colMatch: 'Compatibilidad',
+    colActions: 'Acciones',
+    receivedViaPublicLink: 'Recibido por el Enlace Público',
+    publicLink: 'Enlace Público',
+    manual: 'Manual',
+    selected: 'Seleccionado',
+    awaiting: 'Esperando análisis',
+    details: 'Detalles',
+    detailsTitle: 'Ver detalles de la evaluación',
+    detailsOf: (name) => `Ver detalles de ${name}`,
+    interview: 'Entrevista',
+    interviewTitle: 'Generar guion de entrevista para este candidato',
+    interviewFor: (name) => `Generar entrevista para ${name}`,
+    delete: 'Eliminar',
+    deleteTitle: 'Eliminar candidato',
+    deleteName: (name) => `Eliminar a ${name}`,
+    evalDetails: 'Detalles de la Evaluación',
+    closeDetails: 'Cerrar detalles',
+    matchWithJob: 'Compatibilidad con la Vacante',
+    noStrengthsRecorded: 'Ningún punto fuerte registrado.',
+    noEvidenceRecorded: 'Ningún fragmento literal registrado para este análisis.',
+    suggestedQuestions: 'Preguntas Sugeridas',
+    close: 'Cerrar',
+    prefillCandidate: (name, pct) => `Candidato: ${name} (${pct}% de compatibilidad)`,
+    prefillGaps: (list) => `Brechas a investigar: ${list}`,
+    prefillStrengths: (list) => `Puntos fuertes a validar: ${list}`,
+    metaLocation: 'Ubicación',
+    metaWorkModel: 'Modelo de trabajo',
+    metaSalary: 'Salario',
+    metaRequirements: 'Requisitos',
+    workModelLabel: (v) => v,
+    sourceLabel: (v) => (v === 'Link Público' ? 'Enlace Público' : v),
+  },
+};
+
+const buildInterviewPrefill = (candidate: CandidateAnalysis, s: Str): InterviewPrefill => {
   const focusParts: string[] = [
-    `Candidato: ${candidate.candidateName} (${candidate.matchPercentage}% de compatibilidade)`
+    s.prefillCandidate(candidate.candidateName, candidate.matchPercentage)
   ];
   if (candidate.gaps?.length) {
-    focusParts.push(`Lacunas a investigar: ${candidate.gaps.slice(0, 2).join('; ')}`);
+    focusParts.push(s.prefillGaps(candidate.gaps.slice(0, 2).join('; ')));
   } else if (candidate.strengths?.length) {
-    focusParts.push(`Pontos fortes a validar: ${candidate.strengths.slice(0, 2).join('; ')}`);
+    focusParts.push(s.prefillStrengths(candidate.strengths.slice(0, 2).join('; ')));
   }
   return {
     role: candidate.jobTitle,
@@ -43,6 +347,8 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
   onUsageUpdate,
   onRefreshUsage,
 }) => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<CandidateAnalysis | null>(null);
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateAnalysis | null>(null);
@@ -94,21 +400,21 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         if (notify) {
           showFeedback(
             res.applications.length > 0
-              ? 'Candidaturas recebidas atualizadas no Ranking.'
-              : 'Nenhuma candidatura recebida por link público ainda.',
+              ? s.syncUpdated
+              : s.syncNone,
             'info'
           );
         }
       } catch (err) {
-        console.warn('Erro ao sincronizar candidaturas:', err);
+        console.warn('Failed to sync applications:', err);
         if (notify) {
-          showFeedback('Não foi possível atualizar as candidaturas no momento.', 'error');
+          showFeedback(s.syncError, 'error');
         }
       } finally {
         setSyncingApplications(false);
       }
     },
-    [onRefreshUsage]
+    [onRefreshUsage, s]
   );
 
   useEffect(() => {
@@ -141,7 +447,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
   const handleAnalyze = async () => {
     if (limitReachedType) return;
     if (!jobText.trim() || !resumeText.trim() || !candidateName.trim()) {
-      showFeedback('Por favor, preencha o nome do candidato, descrição da vaga e currículo.', 'error');
+      showFeedback(s.fillFields, 'error');
       return;
     }
     setLoading(true);
@@ -160,18 +466,18 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
       setResult(newAnalysis);
       setActiveCandidateId(newAnalysis.id);
-      onCandidateSelect?.(buildInterviewPrefill(newAnalysis));
+      onCandidateSelect?.(buildInterviewPrefill(newAnalysis, s));
       const updatedHistory = [newAnalysis, ...candidateHistory];
       setCandidateHistory(updatedHistory);
       localStorage.setItem('recruitai_candidate_history', JSON.stringify(updatedHistory));
-      showFeedback(`Análise concluída com sucesso para ${candidateName}!`, 'success');
+      showFeedback(s.analysisSuccess(candidateName), 'success');
     } catch (error: any) {
       if (error instanceof ApiQuotaError) {
         if (error.usage) onUsageUpdate?.(error.usage);
         setQuotaErrorType(error.code === 'DAILY_LIMIT_REACHED' ? 'daily' : 'resumes');
       } else {
         console.error(error);
-        showFeedback(error?.message || 'Erro ao realizar a análise do currículo. Tente novamente.', 'error');
+        showFeedback(error?.message || s.analysisError, 'error');
       }
     } finally {
       setLoading(false);
@@ -181,7 +487,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
   const selectCandidateForContext = (candidate: CandidateAnalysis) => {
     setActiveCandidateId(candidate.id);
-    onCandidateSelect?.(buildInterviewPrefill(candidate));
+    onCandidateSelect?.(buildInterviewPrefill(candidate, s));
   };
 
   const deleteCandidate = (id: string) => {
@@ -238,8 +544,8 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           </div>
           <button
             onClick={() => setFeedback(null)}
-            title="Fechar aviso"
-            aria-label="Fechar aviso"
+            title={s.closeNotice}
+            aria-label={s.closeNotice}
             className="opacity-70 hover:opacity-100"
           >
             <i className="fas fa-times"></i>
@@ -247,40 +553,40 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         </div>
       )}
       
-      {/* Entrada de Dados */}
+      {/* Data entry */}
       <div className="bg-white dark:bg-slate-900 p-10 md:p-14 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 relative no-print">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-12">
           <div className="w-full md:w-2/3">
-             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">Entrada Manual</label>
+             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">{s.manualEntry}</label>
              <div className="relative group">
                <i className="fas fa-user-plus absolute left-6 top-1/2 -translate-y-1/2 text-orange-500 group-focus-within:text-purple-500 transition-colors"></i>
                <input 
                   type="text"
                   className="w-full px-16 py-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none text-2xl font-black transition-all"
-                  placeholder="Nome do Candidato"
+                  placeholder={s.candidateNamePh}
                   value={candidateName}
                   onChange={e => setCandidateName(e.target.value)}
                />
              </div>
           </div>
           <div className="w-full md:w-1/3">
-             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">Contexto</label>
+             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">{s.context}</label>
               <select 
                 onChange={(e) => {
                   const job = jobHistory.find(j => j.id === e.target.value);
                   if (job) {
                     const metaBlock = [
-                      job.location ? `Local: ${job.location}` : '',
-                      job.workModel ? `Modelo de trabalho: ${job.workModel}` : '',
-                      job.salary ? `Salário: ${job.salary}` : '',
+                      job.location ? `${s.metaLocation}: ${job.location}` : '',
+                      job.workModel ? `${s.metaWorkModel}: ${s.workModelLabel(job.workModel)}` : '',
+                      job.salary ? `${s.metaSalary}: ${job.salary}` : '',
                     ].filter(Boolean).join(' | ');
-                    const reqBlock = job.requirements?.length ? `\n\nRequisitos:\n${job.requirements.join('\n')}` : '';
+                    const reqBlock = job.requirements?.length ? `\n\n${s.metaRequirements}:\n${job.requirements.join('\n')}` : '';
                     setJobText([job.title, metaBlock, job.summary].filter(Boolean).join('\n\n') + reqBlock);
                   }
                 }}
                 className="w-full px-6 py-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none font-bold text-sm"
               >
-               <option value="">Vagas Salvas...</option>
+               <option value="">{s.savedJobs}</option>
                {jobHistory.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
              </select>
           </div>
@@ -289,13 +595,13 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           <textarea
             className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 outline-none resize-none text-sm font-medium"
-            placeholder="Descrição da Vaga..."
+            placeholder={s.jobDescPh}
             value={jobText}
             onChange={e => setJobText(e.target.value)}
           />
           <textarea
             className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-purple-500/10 outline-none resize-none text-sm font-medium"
-            placeholder="Conteúdo do Currículo..."
+            placeholder={s.resumePh}
             value={resumeText}
             onChange={e => setResumeText(e.target.value)}
           />
@@ -303,7 +609,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
         <div className="mt-8 flex items-center justify-center gap-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 max-w-xl mx-auto text-center">
           <i className="fas fa-shield-halved text-purple-500 shrink-0"></i>
-          <span>Privacidade: os dados do currículo são usados somente para a análise.</span>
+          <span>{s.privacy}</span>
         </div>
 
         {limitReachedType && (
@@ -318,17 +624,17 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
             disabled={loading || Boolean(limitReachedType)}
             className="bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-black py-6 px-20 rounded-2xl transition-all shadow-3xl hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed uppercase text-xs tracking-[0.3em]"
           >
-            {loading ? 'Analisando...' : limitReachedType ? 'Limite do Teste Atingido' : 'Análise Instantânea IA'}
+            {loading ? s.analyzing : limitReachedType ? s.limitReached : s.instantAnalysis}
           </button>
           {usage && !limitReachedType && (
             <p className="text-center text-xs font-medium text-slate-400 dark:text-slate-500">
-              Modo de teste: restam {usage.resumesRemaining} de {usage.resumesLimit} análises de currículo.
+              {s.trialRemaining(usage.resumesRemaining, usage.resumesLimit)}
             </p>
           )}
         </div>
       </div>
 
-      {/* Resultado da Análise Recente */}
+      {/* Latest analysis result */}
       {result && (
         <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 p-10 md:p-14 space-y-10 animate-fade-in no-print">
           {result.aiNotice && (
@@ -339,14 +645,14 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-8 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.3em] block mb-2">Resultado da Análise</span>
+              <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.3em] block mb-2">{s.analysisResult}</span>
               <h3 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">{result.candidateName}</h3>
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">{result.jobTitle}</p>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-5 bg-slate-50 dark:bg-slate-950 px-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Compatibilidade</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">{s.match}</span>
                   <span className={`text-3xl font-black ${result.matchPercentage > 80 ? 'text-green-500' : 'text-orange-500'}`}>
                     {result.matchPercentage}%
                   </span>
@@ -360,10 +666,10 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               </div>
               {onInterviewClick && (
                 <button
-                  onClick={() => onInterviewClick(buildInterviewPrefill(result))}
+                  onClick={() => onInterviewClick(buildInterviewPrefill(result, s))}
                   className="px-6 py-4 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2.5 shadow-lg shadow-purple-500/20"
                 >
-                  <i className="fas fa-comments"></i> Preparar Entrevista
+                  <i className="fas fa-comments"></i> {s.prepareInterview}
                 </button>
               )}
             </div>
@@ -371,7 +677,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
           {result.recommendation && (
             <div className="bg-slate-50 dark:bg-slate-950/70 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">Parecer Geral</h4>
+              <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
               <p className="text-slate-700 dark:text-slate-300 font-medium leading-relaxed">{result.recommendation}</p>
             </div>
           )}
@@ -379,7 +685,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="bg-green-500/5 border border-green-500/20 rounded-3xl p-8">
               <h4 className="text-xs font-black text-green-600 dark:text-green-400 uppercase tracking-[0.25em] mb-6 flex items-center gap-2">
-                <i className="fas fa-circle-check"></i> Pontos Fortes
+                <i className="fas fa-circle-check"></i> {s.strengths}
               </h4>
               {result.strengths?.length ? (
                 <ul className="space-y-3">
@@ -391,13 +697,13 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-400">Nenhum ponto forte destacado.</p>
+                <p className="text-sm text-slate-400">{s.noStrengths}</p>
               )}
             </div>
 
             <div className="bg-orange-500/5 border border-orange-500/20 rounded-3xl p-8">
               <h4 className="text-xs font-black text-orange-600 dark:text-orange-400 uppercase tracking-[0.25em] mb-6 flex items-center gap-2">
-                <i className="fas fa-triangle-exclamation"></i> Lacunas nos Requisitos
+                <i className="fas fa-triangle-exclamation"></i> {s.gaps}
               </h4>
               {result.gaps?.length ? (
                 <ul className="space-y-3">
@@ -409,14 +715,14 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-slate-400">Nenhuma lacuna relevante identificada.</p>
+                <p className="text-sm text-slate-400">{s.noGaps}</p>
               )}
             </div>
           </div>
 
           <div className="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-3xl p-8">
             <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.25em] mb-6 flex items-center gap-2">
-              <i className="fas fa-quote-left"></i> Trechos do Currículo que Sustentam a Avaliação
+              <i className="fas fa-quote-left"></i> {s.evidence}
             </h4>
             {result.evidenceExcerpts?.length ? (
               <div className="space-y-3">
@@ -430,36 +736,36 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-slate-400">Nenhum trecho literal extraído para esta análise.</p>
+              <p className="text-sm text-slate-400">{s.noEvidence}</p>
             )}
           </div>
         </div>
       )}
 
-      {/* Ranking Visual de Talentos */}
+      {/* Talent ranking */}
       <div className="bg-slate-950 rounded-[3rem] p-12 text-white border border-slate-800 relative overflow-hidden">
         <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-10 gap-8">
           <div>
             <h3 className="text-4xl font-black mb-2 flex items-center gap-4">
                <div className="w-12 h-12 bg-orange-500 rounded-2xl flex items-center justify-center text-white"><i className="fas fa-medal"></i></div>
-               Ranking de Talentos
+               {s.rankingTitle}
             </h3>
-            <p className="text-slate-500 font-medium">Triagem inteligente baseada em aderência técnica e comportamental.</p>
+            <p className="text-slate-500 font-medium">{s.rankingSubtitle}</p>
           </div>
           <div className="flex flex-wrap gap-3 w-full xl:w-auto">
              <button
                type="button"
                onClick={() => syncIncomingApplications(true)}
                disabled={syncingApplications}
-               title="Atualizar candidaturas recebidas pelos links públicos"
+               title={s.refreshTitle}
                className="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl px-5 py-4 text-xs font-black uppercase tracking-wider text-slate-300 hover:text-orange-400 transition-all flex items-center gap-2 disabled:opacity-60"
              >
                <i className={`fas fa-rotate ${syncingApplications ? 'animate-spin' : ''}`}></i>
-               <span>Atualizar</span>
+               <span>{s.refresh}</span>
              </button>
              <input 
                 type="text" 
-                placeholder="Pesquisar..." 
+                placeholder={s.searchPh} 
                 className="bg-slate-900 border border-slate-800 rounded-2xl px-6 py-4 text-sm font-bold flex-1 min-w-[180px]"
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
@@ -469,7 +775,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                 value={selectedJobId}
                 onChange={e => setSelectedJobId(e.target.value)}
              >
-                <option value="all">Filtro: Todas Vagas</option>
+                <option value="all">{s.filterAllJobs}</option>
                 {jobHistory.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
              </select>
           </div>
@@ -483,10 +789,10 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               </div>
               <div>
                 <h4 className="text-base font-black text-amber-300">
-                  Seu teste gratuito de análises terminou — candidaturas continuam sendo guardadas
+                  {s.pendingTitle}
                 </h4>
                 <p className="text-xs sm:text-sm text-slate-300 font-medium mt-1 leading-relaxed">
-                  Novas candidaturas recebidas pelo link público continuam entrando no Ranking como "Aguardando análise", sem consumir IA. Entre em contato para conhecer os planos.
+                  {s.pendingDesc}
                 </p>
               </div>
             </div>
@@ -496,7 +802,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               rel="noopener noreferrer"
               className="px-5 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-black uppercase tracking-wider transition-all inline-flex items-center justify-center gap-2 shrink-0"
             >
-              <i className="fab fa-whatsapp"></i> Conhecer planos
+              <i className="fab fa-whatsapp"></i> {s.knowPlans}
             </a>
           </div>
         )}
@@ -505,11 +811,11 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           <table className="w-full text-left">
             <thead>
               <tr className="text-slate-500 text-[10px] font-black uppercase tracking-[0.3em] border-b border-slate-800">
-                <th className="pb-8 pl-6">Posição</th>
-                <th className="pb-8">Origem</th>
-                <th className="pb-8">Candidato</th>
-                <th className="pb-8">Compatibilidade</th>
-                <th className="pb-8 text-right pr-6">Ações</th>
+                <th className="pb-8 pl-6">{s.colPosition}</th>
+                <th className="pb-8">{s.colSource}</th>
+                <th className="pb-8">{s.colCandidate}</th>
+                <th className="pb-8">{s.colMatch}</th>
+                <th className="pb-8 text-right pr-6">{s.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/40">
@@ -534,16 +840,16 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                   </td>
                   <td className="py-8">
                     {c.source === 'Link Público' ? (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-400" title="Recebido pelo Link Público">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-400" title={s.receivedViaPublicLink}>
                         <i className="fas fa-link"></i>
-                        <span>Link Público</span>
+                        <span>{s.publicLink}</span>
                       </span>
                     ) : c.source === 'Gmail' ? <i className="fab fa-google text-red-500 text-xl" title="Gmail"></i> : 
                      c.source === 'Drive' ? <i className="fas fa-cloud text-purple-500 text-xl" title="Google Drive"></i> : 
                      c.source === 'LinkedIn' ? <i className="fab fa-linkedin text-blue-500 text-xl" title="LinkedIn"></i> :
-                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400" title="Manual">
+                     <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400" title={s.manual}>
                        <i className="fas fa-keyboard text-slate-500"></i>
-                       <span>Manual</span>
+                       <span>{s.manual}</span>
                      </span>}
                   </td>
                   <td className="py-8">
@@ -551,7 +857,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                       <span>{c.candidateName}</span>
                       {activeCandidateId === c.id && (
                         <span className="text-[10px] font-black uppercase tracking-widest bg-orange-500/20 text-orange-400 px-2.5 py-0.5 rounded-full">
-                          Selecionado
+                          {s.selected}
                         </span>
                       )}
                     </div>
@@ -563,7 +869,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                   <td className="py-8">
                     {c.status === 'pending' ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-black uppercase tracking-wider">
-                        <i className="fas fa-clock"></i> Aguardando análise
+                        <i className="fas fa-clock"></i> {s.awaiting}
                       </span>
                     ) : (
                       <div className="flex items-center gap-4">
@@ -584,35 +890,35 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                           selectCandidateForContext(c);
                           setSelectedCandidate(c);
                         }}
-                        title="Ver detalhes da avaliação"
-                        aria-label={`Ver detalhes de ${c.candidateName}`}
+                        title={s.detailsTitle}
+                        aria-label={s.detailsOf(c.candidateName)}
                         className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-500 text-slate-300 hover:text-white transition-all flex items-center gap-1.5 text-[11px] font-bold"
                       >
                         <i className="fas fa-eye"></i>
-                        <span>Detalhes</span>
+                        <span>{s.details}</span>
                       </button>
                       {onInterviewClick && (
                         <button
                           onClick={() => {
                             selectCandidateForContext(c);
-                            onInterviewClick(buildInterviewPrefill(c));
+                            onInterviewClick(buildInterviewPrefill(c, s));
                           }}
-                          title="Gerar roteiro de entrevista para este candidato"
-                          aria-label={`Gerar entrevista para ${c.candidateName}`}
+                          title={s.interviewTitle}
+                          aria-label={s.interviewFor(c.candidateName)}
                           className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-purple-600 text-slate-300 hover:text-white transition-all flex items-center gap-1.5 text-[11px] font-bold"
                         >
                           <i className="fas fa-comments"></i>
-                          <span>Entrevista</span>
+                          <span>{s.interview}</span>
                         </button>
                       )}
                       <button 
                         onClick={() => deleteCandidate(c.id)}
-                        title="Excluir candidato"
-                        aria-label={`Excluir ${c.candidateName}`}
+                        title={s.deleteTitle}
+                        aria-label={s.deleteName(c.candidateName)}
                         className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-red-500 text-slate-300 hover:text-white transition-all flex items-center gap-1.5 text-[11px] font-bold"
                       >
                         <i className="fas fa-trash"></i>
-                        <span>Excluir</span>
+                        <span>{s.delete}</span>
                       </button>
                     </div>
                   </td>
@@ -623,7 +929,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         </div>
       </div>
 
-      {/* Painel de Detalhes do Candidato */}
+      {/* Candidate details panel */}
       {selectedCandidate && (
         <div
           className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
@@ -636,7 +942,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
               <div>
                 <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.3em] block mb-1">
-                  Detalhes da Avaliação • {selectedCandidate.source || 'Manual'}
+                  {s.evalDetails} • {s.sourceLabel(selectedCandidate.source || 'Manual')}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                   {selectedCandidate.candidateName}
@@ -657,8 +963,8 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               </div>
               <button
                 onClick={() => setSelectedCandidate(null)}
-                title="Fechar detalhes"
-                aria-label="Fechar detalhes"
+                title={s.closeDetails}
+                aria-label={s.closeDetails}
                 className="w-11 h-11 rounded-xl hover:bg-red-500 hover:text-white flex items-center justify-center text-slate-400 transition-all shrink-0"
               >
                 <i className="fas fa-times text-lg"></i>
@@ -669,11 +975,11 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
-                    Compatibilidade com a Vaga
+                    {s.matchWithJob}
                   </span>
                   {selectedCandidate.status === 'pending' ? (
                     <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 text-xs font-black uppercase tracking-wider mt-1">
-                      <i className="fas fa-clock"></i> Aguardando análise
+                      <i className="fas fa-clock"></i> {s.awaiting}
                     </span>
                   ) : (
                     <div className="flex items-center gap-4">
@@ -690,13 +996,13 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                   )}
                 </div>
                 <span className="text-xs font-bold text-slate-400">
-                  {new Date(selectedCandidate.timestamp).toLocaleDateString()}
+                  {new Date(selectedCandidate.timestamp).toLocaleDateString(lang)}
                 </span>
               </div>
 
               {selectedCandidate.recommendation && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">Parecer Geral</h4>
+                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
                   <p className="text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
                     {selectedCandidate.recommendation}
                   </p>
@@ -706,7 +1012,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-green-500/5 border border-green-500/20 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-green-600 dark:text-green-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-circle-check"></i> Pontos Fortes
+                    <i className="fas fa-circle-check"></i> {s.strengths}
                   </h4>
                   {selectedCandidate.strengths?.length ? (
                     <ul className="space-y-2.5">
@@ -718,13 +1024,13 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">Nenhum ponto forte registrado.</p>
+                    <p className="text-sm text-slate-400">{s.noStrengthsRecorded}</p>
                   )}
                 </div>
 
                 <div className="bg-orange-500/5 border border-orange-500/20 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-orange-600 dark:text-orange-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-triangle-exclamation"></i> Lacunas nos Requisitos
+                    <i className="fas fa-triangle-exclamation"></i> {s.gaps}
                   </h4>
                   {selectedCandidate.gaps?.length ? (
                     <ul className="space-y-2.5">
@@ -736,14 +1042,14 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">Nenhuma lacuna relevante identificada.</p>
+                    <p className="text-sm text-slate-400">{s.noGaps}</p>
                   )}
                 </div>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
                 <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                  <i className="fas fa-quote-left"></i> Trechos do Currículo que Sustentam a Avaliação
+                  <i className="fas fa-quote-left"></i> {s.evidence}
                 </h4>
                 {selectedCandidate.evidenceExcerpts?.length ? (
                   <div className="space-y-3">
@@ -757,14 +1063,14 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400">Nenhum trecho literal registrado para esta análise.</p>
+                  <p className="text-sm text-slate-400">{s.noEvidenceRecorded}</p>
                 )}
               </div>
 
               {selectedCandidate.suggestedQuestions?.length > 0 && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-blue-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-comments"></i> Perguntas Sugeridas
+                    <i className="fas fa-comments"></i> {s.suggestedQuestions}
                   </h4>
                   <ul className="space-y-2.5">
                     {selectedCandidate.suggestedQuestions.map((q, idx) => (
@@ -782,20 +1088,20 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               {onInterviewClick && (
                 <button
                   onClick={() => {
-                    const prefill = buildInterviewPrefill(selectedCandidate);
+                    const prefill = buildInterviewPrefill(selectedCandidate, s);
                     setSelectedCandidate(null);
                     onInterviewClick(prefill);
                   }}
                   className="px-8 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20"
                 >
-                  <i className="fas fa-comments"></i> Preparar Entrevista
+                  <i className="fas fa-comments"></i> {s.prepareInterview}
                 </button>
               )}
               <button
                 onClick={() => setSelectedCandidate(null)}
                 className="px-8 py-3 bg-slate-950 dark:bg-white text-white dark:text-slate-950 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white transition-all"
               >
-                Fechar
+                {s.close}
               </button>
             </div>
           </div>

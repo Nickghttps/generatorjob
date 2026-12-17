@@ -10,11 +10,13 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-  header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-  .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
-  .logo{font-weight:800;font-size:1.25rem}
+  header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+  .logo{font-weight:800;font-size:1.25rem;white-space:nowrap}
   .logo span{background:linear-gradient(90deg,var(--orange),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:.95rem}
+  .nav nav{display:flex;align-items:center;gap:20px}
+  .nav a{color:var(--muted);text-decoration:none;font-size:.95rem;white-space:nowrap}
+  .lang-select{font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px;max-width:190px;cursor:pointer}
   .btn{display:inline-block;background:linear-gradient(90deg,var(--orange),var(--purple));color:#fff!important;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
   .btn:hover{opacity:.92}
   .hero{text-align:center;padding:72px 0 56px}
@@ -40,77 +42,359 @@
   .cta{text-align:center;background:var(--ink);color:#fff;border-radius:18px;padding:52px 24px;margin-bottom:64px}
   .cta p{color:#cbd5e1;margin:10px auto 26px;max-width:520px}
   footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.9rem;text-align:center}
-  @media(max-width:640px){.nav a:not(.btn){display:none}}
+  @media(max-width:640px){
+    .wrap{padding:0 14px}
+    .nav{gap:10px;padding:12px 0}
+    .logo{font-size:1.05rem}
+    .nav nav{gap:10px}
+    .nav a{display:none}
+    .lang-select{max-width:150px;font-size:.85rem;padding:7px 4px}
+  }
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
   <div class="logo">Generator<span>Job</span></div>
   <nav>
-    <a href="#como-funciona">Como funciona</a>
-    <a href="#planos">Planos</a>
-    <a class="btn" href="/app">Testar grátis</a>
+    <a href="#como-funciona" data-i18n="navHow">Como funciona</a>
+    <a href="#planos" data-i18n="navPlans">Planos</a>
+    <select id="langSelect" class="lang-select" aria-label="Idioma">
+      <option value="pt-BR">Português (Brasil)</option>
+      <option value="pt-PT">Português (Portugal)</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+    </select>
+    <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
   </nav>
 </div></header>
 
 <div class="wrap">
   <div class="hero">
-    <h1>Monte a vaga, receba os candidatos e saiba quem entrevistar primeiro</h1>
-    <p>O GeneratorJob cria a descrição da vaga com IA, gera um link de candidatura próprio para você divulgar e analisa cada currículo, montando um ranking com a justificativa de cada nota.</p>
-    <a class="btn" href="/app">Testar grátis agora</a>
-    <small>Sem cartão de crédito. Teste com 3 vagas e 5 análises de currículo.</small>
+    <h1 data-i18n="heroTitle">Monte a vaga, receba os candidatos e saiba quem entrevistar primeiro</h1>
+    <p data-i18n="heroText">O GeneratorJob cria a descrição da vaga com IA, gera um link de candidatura próprio para você divulgar e analisa cada currículo, montando um ranking com a justificativa de cada nota.</p>
+    <a class="btn" href="/app" data-i18n="heroCta">Testar grátis agora</a>
+    <small data-i18n="heroSmall">Sem cartão de crédito. Teste com 3 vagas e 5 análises de currículo.</small>
   </div>
 
   <section id="como-funciona">
-    <h2>Como funciona</h2>
-    <p class="sub">Feito para quem contrata sem um setor de RH: restaurantes, lojas, clínicas, oficinas e pequenas empresas.</p>
+    <h2 data-i18n="howTitle">Como funciona</h2>
+    <p class="sub" data-i18n="howSub">Feito para quem contrata sem um setor de RH: restaurantes, lojas, clínicas, oficinas e pequenas empresas.</p>
     <div class="grid">
-      <div class="card"><span class="num">1</span><h3>Descreva a vaga</h3><p>Você conta o cargo e o que precisa. A IA monta a descrição completa da vaga e até o texto pronto para divulgar nas redes sociais.</p></div>
-      <div class="card"><span class="num">2</span><h3>Divulgue o link</h3><p>Cada vaga ganha um link de candidatura próprio. O candidato envia nome, contato e currículo direto por ele, sem você precisar organizar e-mails e mensagens.</p></div>
-      <div class="card"><span class="num">3</span><h3>Veja o ranking</h3><p>Cada currículo é analisado e pontuado com justificativa. Você entrevista primeiro quem tem mais a ver com a vaga, com roteiro de entrevista pronto.</p></div>
+      <div class="card"><span class="num">1</span><h3 data-i18n="step1Title">Descreva a vaga</h3><p data-i18n="step1Text">Você conta o cargo e o que precisa. A IA monta a descrição completa da vaga e até o texto pronto para divulgar nas redes sociais.</p></div>
+      <div class="card"><span class="num">2</span><h3 data-i18n="step2Title">Divulgue o link</h3><p data-i18n="step2Text">Cada vaga ganha um link de candidatura próprio. O candidato envia nome, contato e currículo direto por ele, sem você precisar organizar e-mails e mensagens.</p></div>
+      <div class="card"><span class="num">3</span><h3 data-i18n="step3Title">Veja o ranking</h3><p data-i18n="step3Text">Cada currículo é analisado e pontuado com justificativa. Você entrevista primeiro quem tem mais a ver com a vaga, com roteiro de entrevista pronto.</p></div>
     </div>
   </section>
 
   <section id="planos">
-    <h2>Planos simples, sem surpresa</h2>
-    <p class="sub">Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo. Pagamento via Pix.</p>
+    <h2 data-i18n="plansTitle">Planos simples, sem surpresa</h2>
+    <p class="sub" data-i18n="plansSub">Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo. Pagamento via Pix.</p>
     <div class="grid">
       <div class="card">
-        <h3>Teste gratuito</h3>
+        <h3 data-i18n="planFreeName">Teste gratuito</h3>
         <div class="price">R$ 0</div>
-        <ul><li>3 vagas geradas com IA</li><li>5 análises de currículo</li><li>Link de candidatura por vaga</li><li>Sem cartão de crédito</li></ul>
-        <a class="btn" href="/app">Começar o teste</a>
+        <ul><li data-i18n="free1">3 vagas geradas com IA</li><li data-i18n="free2">5 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="noCard">Sem cartão de crédito</li></ul>
+        <a class="btn" href="/app" data-i18n="startTest">Começar o teste</a>
       </div>
       <div class="card">
-        <h3>Avulso</h3>
-        <div class="price">R$ 29 <small>/ vaga</small></div>
-        <ul><li>1 vaga completa</li><li>Até 30 análises de currículo</li><li>Link de candidatura próprio</li><li>Ideal para uma contratação pontual</li></ul>
-        <a class="btn" href="/app">Testar antes</a>
+        <h3 data-i18n="planSingleName">Avulso</h3>
+        <div class="price">R$ 29 <small data-i18n="perJob">/ vaga</small></div>
+        <ul><li data-i18n="single1">1 vaga completa</li><li data-i18n="single2">Até 30 análises de currículo</li><li data-i18n="single3">Link de candidatura próprio</li><li data-i18n="single4">Ideal para uma contratação pontual</li></ul>
+        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card featured">
-        <span class="tag">Mais escolhido</span>
-        <h3>Essencial</h3>
-        <div class="price">R$ 49 <small>/ mês</small></div>
-        <ul><li>5 vagas por mês</li><li>100 análises de currículo</li><li>Link de candidatura por vaga</li><li>Ranking com justificativa</li></ul>
-        <a class="btn" href="/app">Testar antes</a>
+        <span class="tag" data-i18n="tagMostChosen">Mais escolhido</span>
+        <h3 data-i18n="planEssentialName">Essencial</h3>
+        <div class="price">R$ 49 <small data-i18n="perMonth">/ mês</small></div>
+        <ul><li data-i18n="ess1">5 vagas por mês</li><li data-i18n="ess2">100 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="ess4">Ranking com justificativa</li></ul>
+        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card">
-        <h3>Profissional</h3>
-        <div class="price">R$ 99 <small>/ mês</small></div>
-        <ul><li>15 vagas por mês</li><li>300 análises de currículo</li><li>Roteiros de entrevista com IA</li><li>Link de candidatura por vaga</li></ul>
-        <a class="btn" href="/app">Testar antes</a>
+        <h3 data-i18n="planProName">Profissional</h3>
+        <div class="price">R$ 99 <small data-i18n="perMonth">/ mês</small></div>
+        <ul><li data-i18n="pro1">15 vagas por mês</li><li data-i18n="pro2">300 análises de currículo</li><li data-i18n="pro3">Roteiros de entrevista com IA</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li></ul>
+        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
     </div>
-    <p class="note">Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.</p>
+    <p class="note" data-i18n-html="founderNote">Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.</p>
   </section>
 
   <div class="cta">
-    <h2>Pronto para contratar sem perder horas lendo currículo?</h2>
-    <p>Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.</p>
-    <a class="btn" href="/app">Testar grátis</a>
+    <h2 data-i18n="ctaTitle">Pronto para contratar sem perder horas lendo currículo?</h2>
+    <p data-i18n="ctaText">Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.</p>
+    <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
   </div>
 </div>
 
-<footer>GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são usados apenas para análise da vaga.</footer>
+<footer data-i18n="footer">GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são usados apenas para análise da vaga.</footer>
+
+<script>
+(function () {
+  var LANG_KEY = "generatorjob_lang";
+  var SUPPORTED = ["pt-BR", "pt-PT", "en", "es"];
+
+  var I18N = {
+    "pt-BR": {
+      title: "GeneratorJob — Contrate mais rápido com ajuda de IA",
+      metaDescription: "Crie a vaga, receba candidaturas por um link próprio e veja o ranking dos candidatos analisados por IA. Teste grátis, sem cartão.",
+      langLabel: "Idioma",
+      navHow: "Como funciona",
+      navPlans: "Planos",
+      tryFree: "Testar grátis",
+      heroTitle: "Monte a vaga, receba os candidatos e saiba quem entrevistar primeiro",
+      heroText: "O GeneratorJob cria a descrição da vaga com IA, gera um link de candidatura próprio para você divulgar e analisa cada currículo, montando um ranking com a justificativa de cada nota.",
+      heroCta: "Testar grátis agora",
+      heroSmall: "Sem cartão de crédito. Teste com 3 vagas e 5 análises de currículo.",
+      howTitle: "Como funciona",
+      howSub: "Feito para quem contrata sem um setor de RH: restaurantes, lojas, clínicas, oficinas e pequenas empresas.",
+      step1Title: "Descreva a vaga",
+      step1Text: "Você conta o cargo e o que precisa. A IA monta a descrição completa da vaga e até o texto pronto para divulgar nas redes sociais.",
+      step2Title: "Divulgue o link",
+      step2Text: "Cada vaga ganha um link de candidatura próprio. O candidato envia nome, contato e currículo direto por ele, sem você precisar organizar e-mails e mensagens.",
+      step3Title: "Veja o ranking",
+      step3Text: "Cada currículo é analisado e pontuado com justificativa. Você entrevista primeiro quem tem mais a ver com a vaga, com roteiro de entrevista pronto.",
+      plansTitle: "Planos simples, sem surpresa",
+      plansSub: "Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo. Pagamento via Pix.",
+      planFreeName: "Teste gratuito",
+      free1: "3 vagas geradas com IA",
+      free2: "5 análises de currículo",
+      linkPerJob: "Link de candidatura por vaga",
+      noCard: "Sem cartão de crédito",
+      startTest: "Começar o teste",
+      planSingleName: "Avulso",
+      perJob: "/ vaga",
+      single1: "1 vaga completa",
+      single2: "Até 30 análises de currículo",
+      single3: "Link de candidatura próprio",
+      single4: "Ideal para uma contratação pontual",
+      tryFirst: "Testar antes",
+      tagMostChosen: "Mais escolhido",
+      planEssentialName: "Essencial",
+      perMonth: "/ mês",
+      ess1: "5 vagas por mês",
+      ess2: "100 análises de currículo",
+      ess4: "Ranking com justificativa",
+      planProName: "Profissional",
+      pro1: "15 vagas por mês",
+      pro2: "300 análises de currículo",
+      pro3: "Roteiros de entrevista com IA",
+      founderNote: "Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.",
+      ctaTitle: "Pronto para contratar sem perder horas lendo currículo?",
+      ctaText: "Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.",
+      footer: "GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são usados apenas para análise da vaga."
+    },
+    "pt-PT": {
+      title: "GeneratorJob — Contrate mais depressa com ajuda de IA",
+      metaDescription: "Crie a vaga, receba candidaturas através de uma ligação própria e veja a classificação dos candidatos analisados por IA. Experimente grátis, sem cartão.",
+      langLabel: "Idioma",
+      navHow: "Como funciona",
+      navPlans: "Planos",
+      tryFree: "Experimentar grátis",
+      heroTitle: "Crie a vaga, receba os candidatos e saiba quem entrevistar primeiro",
+      heroText: "O GeneratorJob cria a descrição da vaga com IA, gera uma ligação de candidatura própria para divulgar e analisa cada currículo, criando uma classificação com a justificação de cada pontuação.",
+      heroCta: "Experimentar grátis agora",
+      heroSmall: "Sem cartão de crédito. Teste com 3 vagas e 5 análises de currículos.",
+      howTitle: "Como funciona",
+      howSub: "Pensado para quem contrata sem departamento de RH: restaurantes, lojas, clínicas, oficinas e pequenas empresas.",
+      step1Title: "Descreva a vaga",
+      step1Text: "Indique a função e o que procura. A IA cria a descrição completa da vaga e até o texto pronto a divulgar nas redes sociais.",
+      step2Title: "Divulgue a ligação",
+      step2Text: "Cada vaga tem uma ligação de candidatura própria. O candidato envia o nome, o contacto e o currículo diretamente através dela, sem ter de organizar e-mails e mensagens.",
+      step3Title: "Veja a classificação",
+      step3Text: "Cada currículo é analisado e pontuado, com justificação. Entreviste primeiro quem melhor se adequa à vaga, com um guião de entrevista pronto.",
+      plansTitle: "Planos simples, sem surpresas",
+      plansSub: "Comece com o teste gratuito. Quando precisar de mais, escolha o plano adequado ao seu ritmo. Pagamento via Pix.",
+      planFreeName: "Teste gratuito",
+      free1: "3 vagas geradas com IA",
+      free2: "5 análises de currículos",
+      linkPerJob: "Ligação de candidatura por vaga",
+      noCard: "Sem cartão de crédito",
+      startTest: "Começar o teste",
+      planSingleName: "Pontual",
+      perJob: "/ vaga",
+      single1: "1 vaga completa",
+      single2: "Até 30 análises de currículos",
+      single3: "Ligação de candidatura própria",
+      single4: "Ideal para uma contratação pontual",
+      tryFirst: "Experimentar primeiro",
+      tagMostChosen: "O mais escolhido",
+      planEssentialName: "Essencial",
+      perMonth: "/ mês",
+      ess1: "5 vagas por mês",
+      ess2: "100 análises de currículos",
+      ess4: "Classificação com justificação",
+      planProName: "Profissional",
+      pro1: "15 vagas por mês",
+      pro2: "300 análises de currículos",
+      pro3: "Guiões de entrevista com IA",
+      founderNote: "O cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um testemunho sobre a experiência.",
+      ctaTitle: "Pronto para contratar sem perder horas a ler currículos?",
+      ctaText: "Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.",
+      footer: "GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são utilizados apenas para a análise da vaga."
+    },
+    "en": {
+      title: "GeneratorJob — Hire faster with AI help",
+      metaDescription: "Create the job, receive applications through your own link, and see candidates ranked by AI analysis. Try it free, no card required.",
+      langLabel: "Language",
+      navHow: "How it works",
+      navPlans: "Plans",
+      tryFree: "Try free",
+      heroTitle: "Build the job post, receive candidates, and know who to interview first",
+      heroText: "GeneratorJob writes the job description with AI, creates your own application link to share, and analyzes every résumé, building a ranking with the reasoning behind each score.",
+      heroCta: "Try free now",
+      heroSmall: "No credit card. Try it with 3 job posts and 5 résumé analyses.",
+      howTitle: "How it works",
+      howSub: "Built for people hiring without an HR department: restaurants, shops, clinics, repair shops, and small businesses.",
+      step1Title: "Describe the job",
+      step1Text: "Tell us the role and what you need. AI writes the full job description and even ready-to-post text for social media.",
+      step2Title: "Share the link",
+      step2Text: "Each job gets its own application link. Candidates send their name, contact details, and résumé right through it, so you do not have to organize emails and messages.",
+      step3Title: "See the ranking",
+      step3Text: "Every résumé is analyzed and scored, with reasoning. Interview the best matches first, with a ready-made interview guide.",
+      plansTitle: "Simple plans, no surprises",
+      plansSub: "Start with the free trial. When you need more, choose the plan that fits your pace. Payment via Pix.",
+      planFreeName: "Free trial",
+      free1: "3 AI-generated job posts",
+      free2: "5 résumé analyses",
+      linkPerJob: "Application link for each job",
+      noCard: "No credit card",
+      startTest: "Start the trial",
+      planSingleName: "One-off",
+      perJob: "/ job",
+      single1: "1 complete job post",
+      single2: "Up to 30 résumé analyses",
+      single3: "Your own application link",
+      single4: "Ideal for a one-time hire",
+      tryFirst: "Try it first",
+      tagMostChosen: "Most popular",
+      planEssentialName: "Essential",
+      perMonth: "/ month",
+      ess1: "5 job posts per month",
+      ess2: "100 résumé analyses",
+      ess4: "Ranking with reasoning",
+      planProName: "Professional",
+      pro1: "15 job posts per month",
+      pro2: "300 résumé analyses",
+      pro3: "AI interview guides",
+      founderNote: "Founding customers pay <strong>half price for the first 3 months</strong> in exchange for a testimonial about their experience.",
+      ctaTitle: "Ready to hire without spending hours reading résumés?",
+      ctaText: "Start your free trial now and see your first job post ready in under a minute.",
+      footer: "GeneratorJob — practical hiring for small businesses. Candidate data is used only to analyze applications for the job."
+    },
+    "es": {
+      title: "GeneratorJob — Contrata más rápido con ayuda de IA",
+      metaDescription: "Crea la vacante, recibe candidaturas a través de tu propio enlace y consulta la clasificación de candidatos analizados por IA. Pruébalo gratis, sin tarjeta.",
+      langLabel: "Idioma",
+      navHow: "Cómo funciona",
+      navPlans: "Planes",
+      tryFree: "Probar gratis",
+      heroTitle: "Crea la vacante, recibe a los candidatos y sabe a quién entrevistar primero",
+      heroText: "GeneratorJob crea la descripción de la vacante con IA, genera tu propio enlace de candidatura para compartirlo y analiza cada currículum, creando una clasificación con la justificación de cada puntuación.",
+      heroCta: "Probar gratis ahora",
+      heroSmall: "Sin tarjeta de crédito. Pruébalo con 3 vacantes y 5 análisis de CV.",
+      howTitle: "Cómo funciona",
+      howSub: "Pensado para quienes contratan sin un departamento de RR. HH.: restaurantes, tiendas, clínicas, talleres y pequeñas empresas.",
+      step1Title: "Describe la vacante",
+      step1Text: "Indica el puesto y lo que necesitas. La IA crea la descripción completa de la vacante e incluso el texto listo para publicar en redes sociales.",
+      step2Title: "Comparte el enlace",
+      step2Text: "Cada vacante tiene su propio enlace de candidatura. El candidato envía su nombre, datos de contacto y currículum directamente a través de él, sin que tengas que organizar correos y mensajes.",
+      step3Title: "Consulta la clasificación",
+      step3Text: "Cada currículum se analiza y se puntúa, con su justificación. Entrevista primero a quienes mejor encajan con la vacante, con una guía de entrevista lista.",
+      plansTitle: "Planes sencillos, sin sorpresas",
+      plansSub: "Empieza con la prueba gratuita. Cuando necesites más, elige el plan que se adapte a tu ritmo. Pago mediante Pix.",
+      planFreeName: "Prueba gratuita",
+      free1: "3 vacantes generadas con IA",
+      free2: "5 análisis de CV",
+      linkPerJob: "Enlace de candidatura por vacante",
+      noCard: "Sin tarjeta de crédito",
+      startTest: "Empezar la prueba",
+      planSingleName: "Puntual",
+      perJob: "/ vacante",
+      single1: "1 vacante completa",
+      single2: "Hasta 30 análisis de CV",
+      single3: "Tu propio enlace de candidatura",
+      single4: "Ideal para una contratación puntual",
+      tryFirst: "Probar primero",
+      tagMostChosen: "El más elegido",
+      planEssentialName: "Esencial",
+      perMonth: "/ mes",
+      ess1: "5 vacantes al mes",
+      ess2: "100 análisis de CV",
+      ess4: "Clasificación con justificación",
+      planProName: "Profesional",
+      pro1: "15 vacantes al mes",
+      pro2: "300 análisis de CV",
+      pro3: "Guías de entrevista con IA",
+      founderNote: "El cliente fundador paga <strong>la mitad del precio durante los 3 primeros meses</strong> a cambio de un testimonio sobre su experiencia.",
+      ctaTitle: "¿Listo para contratar sin perder horas leyendo currículums?",
+      ctaText: "Haz la prueba gratuita ahora y ve tu primera vacante lista en menos de un minuto.",
+      footer: "GeneratorJob: contratación práctica para pequeñas empresas. Los datos de los candidatos se utilizan únicamente para analizar la vacante."
+    }
+  };
+
+  function isSupported(lang) {
+    return SUPPORTED.indexOf(lang) !== -1;
+  }
+
+  function savedLang() {
+    try {
+      var fromStorage = localStorage.getItem(LANG_KEY);
+      if (isSupported(fromStorage)) return fromStorage;
+    } catch (e) { /* localStorage indisponível: tenta o cookie */ }
+    var match = document.cookie.match(new RegExp("(?:^|; )" + LANG_KEY + "=([^;]*)"));
+    if (match) {
+      var fromCookie = decodeURIComponent(match[1]);
+      if (isSupported(fromCookie)) return fromCookie;
+    }
+    return null;
+  }
+
+  function detectLang() {
+    var saved = savedLang();
+    if (saved) return saved;
+    var nav = ((navigator && navigator.language) || "pt-BR").toLowerCase();
+    if (nav.indexOf("pt-pt") === 0) return "pt-PT";
+    if (nav.indexOf("pt") === 0) return "pt-BR";
+    if (nav.indexOf("es") === 0) return "es";
+    if (nav.indexOf("en") === 0) return "en";
+    return "pt-BR";
+  }
+
+  function applyLang(lang) {
+    if (!isSupported(lang)) lang = "pt-BR";
+    var dict = I18N[lang];
+    document.documentElement.lang = lang;
+    document.title = dict.title;
+    var meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", dict.metaDescription);
+
+    var textEls = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < textEls.length; i++) {
+      var key = textEls[i].getAttribute("data-i18n");
+      if (dict[key]) textEls[i].textContent = dict[key];
+    }
+    var htmlEls = document.querySelectorAll("[data-i18n-html]");
+    for (var j = 0; j < htmlEls.length; j++) {
+      var htmlKey = htmlEls[j].getAttribute("data-i18n-html");
+      if (dict[htmlKey]) htmlEls[j].innerHTML = dict[htmlKey];
+    }
+
+    var select = document.getElementById("langSelect");
+    if (select) {
+      select.value = lang;
+      select.setAttribute("aria-label", dict.langLabel);
+    }
+
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignora */ }
+    document.cookie = LANG_KEY + "=" + lang + ";path=/;max-age=31536000;samesite=lax";
+  }
+
+  var selectEl = document.getElementById("langSelect");
+  if (selectEl) {
+    selectEl.addEventListener("change", function () { applyLang(selectEl.value); });
+  }
+  applyLang(detectLang());
+})();
+</script>
 </body>
 </html>

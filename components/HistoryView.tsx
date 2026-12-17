@@ -6,6 +6,476 @@ import {
   SavedInterviewScript,
 } from '../types';
 import { deleteServerApplication, fetchMyApplications } from '../services/geminiService';
+import { Lang, pick, useLang } from '../i18n';
+
+const ptBR = {
+  jobRemoved: 'Vaga removida do histórico.',
+  analysisRemoved: 'Análise de currículo removida do histórico.',
+  scriptRemoved: 'Roteiro de entrevista removido do histórico.',
+  jobCopied: 'Vaga copiada para a área de transferência!',
+  linkCopied: 'Link de candidatura copiado!',
+  suggestedCopied: 'Texto sugerido com o link copiado!',
+  analysisCopied: 'Resumo da análise copiado!',
+  scriptCopied: 'Roteiro de entrevista copiado!',
+  jobsCleared: 'Histórico de vagas limpo com sucesso.',
+  analysesCleared: 'Histórico de análises limpo com sucesso.',
+  scriptsCleared: 'Histórico de roteiros limpo com sucesso.',
+  locLabel: 'Local',
+  workModelLabel: 'Modelo de trabalho',
+  salaryLabel: 'Salário',
+  requirementsLabel: 'Requisitos',
+  responsibilitiesLabel: 'Responsabilidades',
+  niceToHaveLabel: 'Diferenciais',
+  benefitsLabel: 'Benefícios',
+  shareTitle: (title: string) => `Vaga: ${title}`,
+  shareText: (title: string, seniority: string, summary: string) =>
+    `Confira esta vaga gerada via GeneratorJob: ${title} (${seniority})\n\n${summary}`,
+  suggestedPost: (title: string, companyName: string | undefined, url: string) =>
+    `Estamos com uma vaga aberta para ${title}${companyName ? ` na ${companyName}` : ''}! Candidate-se enviando seu currículo pelo link: ${url}`,
+  candidateLabel: 'Candidato',
+  jobLabel: 'Vaga',
+  matchLabel: 'Compatibilidade',
+  verdictLabel: 'Parecer',
+  strengthsLabel: 'Pontos Fortes',
+  gapsLabel: 'Lacunas',
+  excerptsLabel: 'Trechos do Currículo',
+  scriptLabel: 'Roteiro de Entrevista',
+  focusLabel: 'Foco',
+  intentLabel: 'Intenção',
+  successLabel: 'Evidências de Sucesso',
+  prefillCandidate: (name: string, pct: number) => `Candidato: ${name} (${pct}% de compatibilidade)`,
+  prefillGaps: (list: string) => `Lacunas a investigar: ${list}`,
+  prefillStrengths: (list: string) => `Pontos fortes a validar: ${list}`,
+  clearJobsTitle: 'Limpar histórico de vagas?',
+  clearJobsDesc: 'Esta ação apagará permanentemente todas as vagas salvas neste dispositivo.',
+  clearAnalysesTitle: 'Limpar histórico de análises?',
+  clearAnalysesDesc: 'Esta ação apagará permanentemente todas as análises de currículo salvas neste dispositivo.',
+  clearScriptsTitle: 'Limpar histórico de roteiros?',
+  clearScriptsDesc: 'Esta ação apagará permanentemente todos os roteiros de entrevista salvos neste dispositivo.',
+  tabJobs: 'Vagas',
+  tabAnalyses: 'Análises',
+  tabInterviews: 'Entrevistas',
+  closeNotice: 'Fechar aviso',
+  cancel: 'Cancelar',
+  confirm: 'Confirmar',
+  titleA: 'Cofre de',
+  titleB: 'Histórico',
+  subtitle: 'Vagas, análises de currículo e roteiros de entrevista salvos neste dispositivo.',
+  clearCategory: 'Limpar Categoria',
+  emptyJobsTitle: 'Nenhuma vaga salva',
+  emptyJobsDesc: 'Inicie a geração de vagas para preencher seu banco de oportunidades.',
+  delete: 'Excluir',
+  deleteJobAria: (title: string) => `Excluir vaga ${title}`,
+  deleteJobTitle: 'Excluir vaga',
+  copyApplyLink: 'Copiar link de candidatura',
+  copyApplyLinkTitle: 'Copiar link público de candidatura desta vaga',
+  open: 'Abrir',
+  openJobTitle: 'Abrir detalhes da vaga',
+  share: 'Compartilhar',
+  shareJobTitle: 'Compartilhar vaga',
+  shareJobAria: (title: string) => `Compartilhar vaga ${title}`,
+  emptyAnalysesTitle: 'Nenhuma análise salva',
+  emptyAnalysesDesc: 'Avalie currículos na aba Ranking para manter seu histórico de triagens.',
+  awaiting: 'Aguardando análise',
+  compatible: (pct: number) => `${pct}% Compatível`,
+  manual: 'Manual',
+  publicLink: 'Link Público',
+  deleteAnalysisAria: (name: string) => `Excluir análise de ${name}`,
+  deleteAnalysisTitle: 'Excluir análise',
+  strengthsGaps: (n: number, m: number) => `${n} pontos fortes e ${m} lacunas identificadas.`,
+  openAnalysisTitle: 'Abrir detalhes da análise',
+  copy: 'Copiar',
+  copySummaryTitle: 'Copiar resumo da análise',
+  copySummaryAria: (name: string) => `Copiar resumo de ${name}`,
+  emptyScriptsTitle: 'Nenhum roteiro salvo',
+  emptyScriptsDesc: 'Gere roteiros na aba Entrevistas para acessá-los aqui quando precisar.',
+  questions: (n: number) => `${n} Questões`,
+  deleteScriptAria: (role: string) => `Excluir roteiro para ${role}`,
+  deleteScriptTitle: 'Excluir roteiro',
+  scriptFallback: 'Roteiro estruturado baseado em competências e comportamento.',
+  openScriptTitle: 'Abrir roteiro completo',
+  copyScriptTitle: 'Copiar roteiro de entrevista',
+  copyScriptAria: (role: string) => `Copiar roteiro para ${role}`,
+  historyJob: 'Histórico / Vaga',
+  closeJob: 'Fechar vaga',
+  mission: 'A Missão',
+  responsibilities: 'Responsabilidades',
+  keyRequirements: 'Requisitos Chave',
+  niceToHave: 'Diferenciais',
+  benefits: 'Benefícios',
+  publicLinkTitle: 'Link Público de Candidatura',
+  copyTextLink: 'Copiar texto + link',
+  downloadPdf: 'Baixar PDF',
+  analysisOf: 'Análise de Currículo',
+  closeAnalysis: 'Fechar análise',
+  matchWithJob: 'Compatibilidade com a Vaga',
+  verdictGeneral: 'Parecer Geral',
+  strengths: 'Pontos Fortes',
+  noStrengths: 'Nenhum ponto forte registrado.',
+  gapsTitle: 'Lacunas nos Requisitos',
+  noGaps: 'Nenhuma lacuna relevante identificada.',
+  excerptsTitle: 'Trechos do Currículo que Sustentam a Avaliação',
+  noExcerpts: 'Nenhum trecho literal registrado para esta análise.',
+  suggestedQuestions: 'Perguntas Sugeridas',
+  prepareInterview: 'Preparar Entrevista',
+  close: 'Fechar',
+  closeScript: 'Fechar roteiro',
+  questionIntent: 'Intenção da Pergunta',
+  successEvidence: 'Evidências de Sucesso',
+  copyScript: 'Copiar Roteiro',
+};
+type Strings = typeof ptBR;
+const STR: Record<Lang, Strings> = {
+  'pt-BR': ptBR,
+  'pt-PT': {
+    jobRemoved: 'Vaga removida do histórico.',
+    analysisRemoved: 'Análise de currículo removida do histórico.',
+    scriptRemoved: 'Guião de entrevista removido do histórico.',
+    jobCopied: 'Vaga copiada para a área de transferência!',
+    linkCopied: 'Ligação de candidatura copiada!',
+    suggestedCopied: 'Texto sugerido com a ligação copiado!',
+    analysisCopied: 'Resumo da análise copiado!',
+    scriptCopied: 'Guião de entrevista copiado!',
+    jobsCleared: 'Histórico de vagas limpo com sucesso.',
+    analysesCleared: 'Histórico de análises limpo com sucesso.',
+    scriptsCleared: 'Histórico de guiões limpo com sucesso.',
+    locLabel: 'Local',
+    workModelLabel: 'Modelo de trabalho',
+    salaryLabel: 'Salário',
+    requirementsLabel: 'Requisitos',
+    responsibilitiesLabel: 'Responsabilidades',
+    niceToHaveLabel: 'Diferenciais',
+    benefitsLabel: 'Benefícios',
+    shareTitle: (title: string) => `Vaga: ${title}`,
+    shareText: (title: string, seniority: string, summary: string) =>
+      `Veja esta vaga gerada através do GeneratorJob: ${title} (${seniority})\n\n${summary}`,
+    suggestedPost: (title: string, companyName: string | undefined, url: string) =>
+      `Temos uma vaga aberta para ${title}${companyName ? ` na ${companyName}` : ''}! Candidate-se enviando o seu currículo através da ligação: ${url}`,
+    candidateLabel: 'Candidato',
+    jobLabel: 'Vaga',
+    matchLabel: 'Compatibilidade',
+    verdictLabel: 'Parecer',
+    strengthsLabel: 'Pontos Fortes',
+    gapsLabel: 'Lacunas',
+    excerptsLabel: 'Trechos do Currículo',
+    scriptLabel: 'Guião de Entrevista',
+    focusLabel: 'Foco',
+    intentLabel: 'Intenção',
+    successLabel: 'Evidências de Sucesso',
+    prefillCandidate: (name: string, pct: number) => `Candidato: ${name} (${pct}% de compatibilidade)`,
+    prefillGaps: (list: string) => `Lacunas a investigar: ${list}`,
+    prefillStrengths: (list: string) => `Pontos fortes a validar: ${list}`,
+    clearJobsTitle: 'Limpar histórico de vagas?',
+    clearJobsDesc: 'Esta ação apagará permanentemente todas as vagas guardadas neste dispositivo.',
+    clearAnalysesTitle: 'Limpar histórico de análises?',
+    clearAnalysesDesc: 'Esta ação apagará permanentemente todas as análises de currículo guardadas neste dispositivo.',
+    clearScriptsTitle: 'Limpar histórico de guiões?',
+    clearScriptsDesc: 'Esta ação apagará permanentemente todos os guiões de entrevista guardados neste dispositivo.',
+    tabJobs: 'Vagas',
+    tabAnalyses: 'Análises',
+    tabInterviews: 'Entrevistas',
+    closeNotice: 'Fechar aviso',
+    cancel: 'Cancelar',
+    confirm: 'Confirmar',
+    titleA: 'Cofre de',
+    titleB: 'Histórico',
+    subtitle: 'Vagas, análises de currículo e guiões de entrevista guardados neste dispositivo.',
+    clearCategory: 'Limpar Categoria',
+    emptyJobsTitle: 'Nenhuma vaga guardada',
+    emptyJobsDesc: 'Inicie a geração de vagas para preencher o seu banco de oportunidades.',
+    delete: 'Eliminar',
+    deleteJobAria: (title: string) => `Eliminar vaga ${title}`,
+    deleteJobTitle: 'Eliminar vaga',
+    copyApplyLink: 'Copiar ligação de candidatura',
+    copyApplyLinkTitle: 'Copiar ligação pública de candidatura desta vaga',
+    open: 'Abrir',
+    openJobTitle: 'Abrir detalhes da vaga',
+    share: 'Partilhar',
+    shareJobTitle: 'Partilhar vaga',
+    shareJobAria: (title: string) => `Partilhar vaga ${title}`,
+    emptyAnalysesTitle: 'Nenhuma análise guardada',
+    emptyAnalysesDesc: 'Avalie currículos no separador Ranking para manter o seu histórico de triagens.',
+    awaiting: 'A aguardar análise',
+    compatible: (pct: number) => `${pct}% Compatível`,
+    manual: 'Manual',
+    publicLink: 'Ligação Pública',
+    deleteAnalysisAria: (name: string) => `Eliminar análise de ${name}`,
+    deleteAnalysisTitle: 'Eliminar análise',
+    strengthsGaps: (n: number, m: number) => `${n} pontos fortes e ${m} lacunas identificadas.`,
+    openAnalysisTitle: 'Abrir detalhes da análise',
+    copy: 'Copiar',
+    copySummaryTitle: 'Copiar resumo da análise',
+    copySummaryAria: (name: string) => `Copiar resumo de ${name}`,
+    emptyScriptsTitle: 'Nenhum guião guardado',
+    emptyScriptsDesc: 'Gere guiões no separador Entrevistas para aceder-lhes aqui quando precisar.',
+    questions: (n: number) => `${n} Questões`,
+    deleteScriptAria: (role: string) => `Eliminar guião para ${role}`,
+    deleteScriptTitle: 'Eliminar guião',
+    scriptFallback: 'Guião estruturado baseado em competências e comportamento.',
+    openScriptTitle: 'Abrir guião completo',
+    copyScriptTitle: 'Copiar guião de entrevista',
+    copyScriptAria: (role: string) => `Copiar guião para ${role}`,
+    historyJob: 'Histórico / Vaga',
+    closeJob: 'Fechar vaga',
+    mission: 'A Missão',
+    responsibilities: 'Responsabilidades',
+    keyRequirements: 'Requisitos-Chave',
+    niceToHave: 'Diferenciais',
+    benefits: 'Benefícios',
+    publicLinkTitle: 'Ligação Pública de Candidatura',
+    copyTextLink: 'Copiar texto + ligação',
+    downloadPdf: 'Descarregar PDF',
+    analysisOf: 'Análise de Currículo',
+    closeAnalysis: 'Fechar análise',
+    matchWithJob: 'Compatibilidade com a Vaga',
+    verdictGeneral: 'Parecer Geral',
+    strengths: 'Pontos Fortes',
+    noStrengths: 'Nenhum ponto forte registado.',
+    gapsTitle: 'Lacunas nos Requisitos',
+    noGaps: 'Nenhuma lacuna relevante identificada.',
+    excerptsTitle: 'Trechos do Currículo que Sustentam a Avaliação',
+    noExcerpts: 'Nenhum trecho literal registado para esta análise.',
+    suggestedQuestions: 'Perguntas Sugeridas',
+    prepareInterview: 'Preparar Entrevista',
+    close: 'Fechar',
+    closeScript: 'Fechar guião',
+    questionIntent: 'Intenção da Pergunta',
+    successEvidence: 'Evidências de Sucesso',
+    copyScript: 'Copiar Guião',
+  },
+  en: {
+    jobRemoved: 'Job removed from history.',
+    analysisRemoved: 'Résumé analysis removed from history.',
+    scriptRemoved: 'Interview script removed from history.',
+    jobCopied: 'Job copied to clipboard!',
+    linkCopied: 'Application link copied!',
+    suggestedCopied: 'Suggested text with the link copied!',
+    analysisCopied: 'Analysis summary copied!',
+    scriptCopied: 'Interview script copied!',
+    jobsCleared: 'Job history cleared successfully.',
+    analysesCleared: 'Analysis history cleared successfully.',
+    scriptsCleared: 'Script history cleared successfully.',
+    locLabel: 'Location',
+    workModelLabel: 'Work model',
+    salaryLabel: 'Salary',
+    requirementsLabel: 'Requirements',
+    responsibilitiesLabel: 'Responsibilities',
+    niceToHaveLabel: 'Nice to have',
+    benefitsLabel: 'Benefits',
+    shareTitle: (title: string) => `Job: ${title}`,
+    shareText: (title: string, seniority: string, summary: string) =>
+      `Check out this job generated with GeneratorJob: ${title} (${seniority})\n\n${summary}`,
+    suggestedPost: (title: string, companyName: string | undefined, url: string) =>
+      `We have an open position for ${title}${companyName ? ` at ${companyName}` : ''}! Apply by sending your résumé through this link: ${url}`,
+    candidateLabel: 'Candidate',
+    jobLabel: 'Job',
+    matchLabel: 'Match',
+    verdictLabel: 'Verdict',
+    strengthsLabel: 'Strengths',
+    gapsLabel: 'Gaps',
+    excerptsLabel: 'Résumé Excerpts',
+    scriptLabel: 'Interview Script',
+    focusLabel: 'Focus',
+    intentLabel: 'Intent',
+    successLabel: 'Evidence of Success',
+    prefillCandidate: (name: string, pct: number) => `Candidate: ${name} (${pct}% match)`,
+    prefillGaps: (list: string) => `Gaps to investigate: ${list}`,
+    prefillStrengths: (list: string) => `Strengths to validate: ${list}`,
+    clearJobsTitle: 'Clear job history?',
+    clearJobsDesc: 'This will permanently delete all jobs saved on this device.',
+    clearAnalysesTitle: 'Clear analysis history?',
+    clearAnalysesDesc: 'This will permanently delete all résumé analyses saved on this device.',
+    clearScriptsTitle: 'Clear script history?',
+    clearScriptsDesc: 'This will permanently delete all interview scripts saved on this device.',
+    tabJobs: 'Jobs',
+    tabAnalyses: 'Analyses',
+    tabInterviews: 'Interviews',
+    closeNotice: 'Dismiss notice',
+    cancel: 'Cancel',
+    confirm: 'Confirm',
+    titleA: 'History',
+    titleB: 'Vault',
+    subtitle: 'Jobs, résumé analyses and interview scripts saved on this device.',
+    clearCategory: 'Clear Category',
+    emptyJobsTitle: 'No saved jobs',
+    emptyJobsDesc: 'Start generating jobs to fill your pool of opportunities.',
+    delete: 'Delete',
+    deleteJobAria: (title: string) => `Delete job ${title}`,
+    deleteJobTitle: 'Delete job',
+    copyApplyLink: 'Copy application link',
+    copyApplyLinkTitle: 'Copy the public application link for this job',
+    open: 'Open',
+    openJobTitle: 'Open job details',
+    share: 'Share',
+    shareJobTitle: 'Share job',
+    shareJobAria: (title: string) => `Share job ${title}`,
+    emptyAnalysesTitle: 'No saved analyses',
+    emptyAnalysesDesc: 'Evaluate résumés in the Ranking tab to keep your screening history.',
+    awaiting: 'Awaiting analysis',
+    compatible: (pct: number) => `${pct}% Match`,
+    manual: 'Manual',
+    publicLink: 'Public Link',
+    deleteAnalysisAria: (name: string) => `Delete analysis of ${name}`,
+    deleteAnalysisTitle: 'Delete analysis',
+    strengthsGaps: (n: number, m: number) => `${n} strengths and ${m} gaps identified.`,
+    openAnalysisTitle: 'Open analysis details',
+    copy: 'Copy',
+    copySummaryTitle: 'Copy analysis summary',
+    copySummaryAria: (name: string) => `Copy summary of ${name}`,
+    emptyScriptsTitle: 'No saved scripts',
+    emptyScriptsDesc: 'Generate scripts in the Interviews tab to access them here whenever you need.',
+    questions: (n: number) => `${n} Questions`,
+    deleteScriptAria: (role: string) => `Delete script for ${role}`,
+    deleteScriptTitle: 'Delete script',
+    scriptFallback: 'Structured script based on skills and behavior.',
+    openScriptTitle: 'Open full script',
+    copyScriptTitle: 'Copy interview script',
+    copyScriptAria: (role: string) => `Copy script for ${role}`,
+    historyJob: 'History / Job',
+    closeJob: 'Close job',
+    mission: 'The Mission',
+    responsibilities: 'Responsibilities',
+    keyRequirements: 'Key Requirements',
+    niceToHave: 'Nice to Have',
+    benefits: 'Benefits',
+    publicLinkTitle: 'Public Application Link',
+    copyTextLink: 'Copy text + link',
+    downloadPdf: 'Download PDF',
+    analysisOf: 'Résumé Analysis',
+    closeAnalysis: 'Close analysis',
+    matchWithJob: 'Match with the Job',
+    verdictGeneral: 'Overall Verdict',
+    strengths: 'Strengths',
+    noStrengths: 'No strengths recorded.',
+    gapsTitle: 'Requirement Gaps',
+    noGaps: 'No relevant gaps identified.',
+    excerptsTitle: 'Résumé Excerpts Supporting the Evaluation',
+    noExcerpts: 'No literal excerpts recorded for this analysis.',
+    suggestedQuestions: 'Suggested Questions',
+    prepareInterview: 'Prepare Interview',
+    close: 'Close',
+    closeScript: 'Close script',
+    questionIntent: 'Question Intent',
+    successEvidence: 'Evidence of Success',
+    copyScript: 'Copy Script',
+  },
+  es: {
+    jobRemoved: 'Vacante eliminada del historial.',
+    analysisRemoved: 'Análisis de currículum eliminado del historial.',
+    scriptRemoved: 'Guion de entrevista eliminado del historial.',
+    jobCopied: '¡Vacante copiada al portapapeles!',
+    linkCopied: '¡Enlace de postulación copiado!',
+    suggestedCopied: '¡Texto sugerido con el enlace copiado!',
+    analysisCopied: '¡Resumen del análisis copiado!',
+    scriptCopied: '¡Guion de entrevista copiado!',
+    jobsCleared: 'Historial de vacantes borrado con éxito.',
+    analysesCleared: 'Historial de análisis borrado con éxito.',
+    scriptsCleared: 'Historial de guiones borrado con éxito.',
+    locLabel: 'Ubicación',
+    workModelLabel: 'Modalidad de trabajo',
+    salaryLabel: 'Salario',
+    requirementsLabel: 'Requisitos',
+    responsibilitiesLabel: 'Responsabilidades',
+    niceToHaveLabel: 'Diferenciales',
+    benefitsLabel: 'Beneficios',
+    shareTitle: (title: string) => `Vacante: ${title}`,
+    shareText: (title: string, seniority: string, summary: string) =>
+      `Mira esta vacante generada con GeneratorJob: ${title} (${seniority})\n\n${summary}`,
+    suggestedPost: (title: string, companyName: string | undefined, url: string) =>
+      `¡Tenemos una vacante abierta para ${title}${companyName ? ` en ${companyName}` : ''}! Postúlate enviando tu currículum por este enlace: ${url}`,
+    candidateLabel: 'Candidato',
+    jobLabel: 'Vacante',
+    matchLabel: 'Compatibilidad',
+    verdictLabel: 'Dictamen',
+    strengthsLabel: 'Puntos Fuertes',
+    gapsLabel: 'Brechas',
+    excerptsLabel: 'Fragmentos del Currículum',
+    scriptLabel: 'Guion de Entrevista',
+    focusLabel: 'Enfoque',
+    intentLabel: 'Intención',
+    successLabel: 'Evidencias de Éxito',
+    prefillCandidate: (name: string, pct: number) => `Candidato: ${name} (${pct}% de compatibilidad)`,
+    prefillGaps: (list: string) => `Brechas a investigar: ${list}`,
+    prefillStrengths: (list: string) => `Puntos fuertes a validar: ${list}`,
+    clearJobsTitle: '¿Borrar el historial de vacantes?',
+    clearJobsDesc: 'Esta acción eliminará permanentemente todas las vacantes guardadas en este dispositivo.',
+    clearAnalysesTitle: '¿Borrar el historial de análisis?',
+    clearAnalysesDesc: 'Esta acción eliminará permanentemente todos los análisis de currículum guardados en este dispositivo.',
+    clearScriptsTitle: '¿Borrar el historial de guiones?',
+    clearScriptsDesc: 'Esta acción eliminará permanentemente todos los guiones de entrevista guardados en este dispositivo.',
+    tabJobs: 'Vacantes',
+    tabAnalyses: 'Análisis',
+    tabInterviews: 'Entrevistas',
+    closeNotice: 'Cerrar aviso',
+    cancel: 'Cancelar',
+    confirm: 'Confirmar',
+    titleA: 'Cofre de',
+    titleB: 'Historial',
+    subtitle: 'Vacantes, análisis de currículum y guiones de entrevista guardados en este dispositivo.',
+    clearCategory: 'Borrar Categoría',
+    emptyJobsTitle: 'Ninguna vacante guardada',
+    emptyJobsDesc: 'Empieza a generar vacantes para llenar tu banco de oportunidades.',
+    delete: 'Eliminar',
+    deleteJobAria: (title: string) => `Eliminar vacante ${title}`,
+    deleteJobTitle: 'Eliminar vacante',
+    copyApplyLink: 'Copiar enlace de postulación',
+    copyApplyLinkTitle: 'Copiar enlace público de postulación de esta vacante',
+    open: 'Abrir',
+    openJobTitle: 'Abrir detalles de la vacante',
+    share: 'Compartir',
+    shareJobTitle: 'Compartir vacante',
+    shareJobAria: (title: string) => `Compartir vacante ${title}`,
+    emptyAnalysesTitle: 'Ningún análisis guardado',
+    emptyAnalysesDesc: 'Evalúa currículums en la pestaña Ranking para mantener tu historial de selección.',
+    awaiting: 'Esperando análisis',
+    compatible: (pct: number) => `${pct}% Compatible`,
+    manual: 'Manual',
+    publicLink: 'Enlace Público',
+    deleteAnalysisAria: (name: string) => `Eliminar análisis de ${name}`,
+    deleteAnalysisTitle: 'Eliminar análisis',
+    strengthsGaps: (n: number, m: number) => `${n} puntos fuertes y ${m} brechas identificadas.`,
+    openAnalysisTitle: 'Abrir detalles del análisis',
+    copy: 'Copiar',
+    copySummaryTitle: 'Copiar resumen del análisis',
+    copySummaryAria: (name: string) => `Copiar resumen de ${name}`,
+    emptyScriptsTitle: 'Ningún guion guardado',
+    emptyScriptsDesc: 'Genera guiones en la pestaña Entrevistas para acceder a ellos aquí cuando lo necesites.',
+    questions: (n: number) => `${n} Preguntas`,
+    deleteScriptAria: (role: string) => `Eliminar guion para ${role}`,
+    deleteScriptTitle: 'Eliminar guion',
+    scriptFallback: 'Guion estructurado basado en competencias y comportamiento.',
+    openScriptTitle: 'Abrir guion completo',
+    copyScriptTitle: 'Copiar guion de entrevista',
+    copyScriptAria: (role: string) => `Copiar guion para ${role}`,
+    historyJob: 'Historial / Vacante',
+    closeJob: 'Cerrar vacante',
+    mission: 'La Misión',
+    responsibilities: 'Responsabilidades',
+    keyRequirements: 'Requisitos Clave',
+    niceToHave: 'Diferenciales',
+    benefits: 'Beneficios',
+    publicLinkTitle: 'Enlace Público de Postulación',
+    copyTextLink: 'Copiar texto + enlace',
+    downloadPdf: 'Descargar PDF',
+    analysisOf: 'Análisis de Currículum',
+    closeAnalysis: 'Cerrar análisis',
+    matchWithJob: 'Compatibilidad con la Vacante',
+    verdictGeneral: 'Dictamen General',
+    strengths: 'Puntos Fuertes',
+    noStrengths: 'Ningún punto fuerte registrado.',
+    gapsTitle: 'Brechas en los Requisitos',
+    noGaps: 'Ninguna brecha relevante identificada.',
+    excerptsTitle: 'Fragmentos del Currículum que Respaldan la Evaluación',
+    noExcerpts: 'Ningún fragmento literal registrado para este análisis.',
+    suggestedQuestions: 'Preguntas Sugeridas',
+    prepareInterview: 'Preparar Entrevista',
+    close: 'Cerrar',
+    closeScript: 'Cerrar guion',
+    questionIntent: 'Intención de la Pregunta',
+    successEvidence: 'Evidencias de Éxito',
+    copyScript: 'Copiar Guion',
+  },
+};
 
 interface HistoryViewProps {
   onInterviewClick?: (prefill: InterviewPrefill) => void;
@@ -14,6 +484,9 @@ interface HistoryViewProps {
 type HistoryTab = 'jobs' | 'analyses' | 'interviews';
 
 const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
+  const { lang } = useLang();
+  const s = pick(STR, lang);
+  const sourceLabel = (src?: string) => (src === 'Link Público' ? s.publicLink : !src || src === 'Manual' ? s.manual : src);
   const [activeTab, setActiveTab] = useState<HistoryTab>('jobs');
 
   const [jobHistory, setJobHistory] = useState<JobDescription[]>([]);
@@ -67,7 +540,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
           return merged;
         });
       })
-      .catch((err) => console.warn('Erro ao sincronizar candidaturas no histórico:', err));
+      .catch((err) => console.warn('Error syncing applications in history:', err));
   }, []);
 
   const showFeedback = (msg: string) => {
@@ -80,7 +553,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
     setJobHistory(updated);
     localStorage.setItem('recruitai_job_history', JSON.stringify(updated));
     if (selectedJob?.id === id) setSelectedJob(null);
-    showFeedback('Vaga removida do histórico.');
+    showFeedback(s.jobRemoved);
   };
 
   const deleteAnalysisFromHistory = (id: string) => {
@@ -92,7 +565,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
     if (target?.source === 'Link Público') {
       deleteServerApplication(id).catch(() => undefined);
     }
-    showFeedback('Análise de currículo removida do histórico.');
+    showFeedback(s.analysisRemoved);
   };
 
   const deleteScriptFromHistory = (id: string) => {
@@ -100,28 +573,28 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
     setInterviewHistory(updated);
     localStorage.setItem('recruitai_interview_history', JSON.stringify(updated));
     if (selectedScript?.id === id) setSelectedScript(null);
-    showFeedback('Roteiro de entrevista removido do histórico.');
+    showFeedback(s.scriptRemoved);
   };
 
   const copyJobToClipboard = (job: JobDescription) => {
     const metaParts = [
-      job.location ? `Local: ${job.location}` : '',
-      job.workModel ? `Modelo de trabalho: ${job.workModel}` : '',
-      job.salary ? `Salário: ${job.salary}` : '',
+      job.location ? `${s.locLabel}: ${job.location}` : '',
+      job.workModel ? `${s.workModelLabel}: ${job.workModel}` : '',
+      job.salary ? `${s.salaryLabel}: ${job.salary}` : '',
     ].filter(Boolean);
     const parts = [`${job.title} (${job.seniority})`, metaParts.join(' | '), job.summary];
-    if (job.requirements?.length) parts.push(`Requisitos:\n${job.requirements.join('\n')}`);
-    if (job.responsibilities?.length) parts.push(`Responsabilidades:\n${job.responsibilities.join('\n')}`);
-    if (job.niceToHave?.length) parts.push(`Diferenciais:\n${job.niceToHave.join('\n')}`);
-    if (job.benefits?.length) parts.push(`Benefícios:\n${job.benefits.join('\n')}`);
+    if (job.requirements?.length) parts.push(`${s.requirementsLabel}:\n${job.requirements.join('\n')}`);
+    if (job.responsibilities?.length) parts.push(`${s.responsibilitiesLabel}:\n${job.responsibilities.join('\n')}`);
+    if (job.niceToHave?.length) parts.push(`${s.niceToHaveLabel}:\n${job.niceToHave.join('\n')}`);
+    if (job.benefits?.length) parts.push(`${s.benefitsLabel}:\n${job.benefits.join('\n')}`);
     navigator.clipboard.writeText(parts.filter(Boolean).join('\n\n'));
-    showFeedback('Vaga copiada para a área de transferência!');
+    showFeedback(s.jobCopied);
   };
 
   const shareJob = async (job: JobDescription) => {
     const shareData = {
-      title: `Vaga: ${job.title}`,
-      text: `Confira esta vaga gerada via GeneratorJob: ${job.title} (${job.seniority})\n\n${job.summary}`,
+      title: s.shareTitle(job.title),
+      text: s.shareText(job.title, job.seniority, job.summary),
     };
 
     if (navigator.share) {
@@ -141,51 +614,51 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
   const getSuggestedPostText = (job: JobDescription) => {
     if (!job.publicId) return '';
     const url = getPublicApplyUrl(job.publicId);
-    return `Estamos com uma vaga aberta para ${job.title}${job.companyName ? ` na ${job.companyName}` : ''}! Candidate-se enviando seu currículo pelo link: ${url}`;
+    return s.suggestedPost(job.title, job.companyName, url);
   };
 
   const copyPublicApplyLink = (job: JobDescription) => {
     if (!job.publicId) return;
     navigator.clipboard.writeText(getPublicApplyUrl(job.publicId));
-    showFeedback('Link de candidatura copiado!');
+    showFeedback(s.linkCopied);
   };
 
   const copySuggestedPostWithLink = (job: JobDescription) => {
     const text = getSuggestedPostText(job);
     if (!text) return;
     navigator.clipboard.writeText(text);
-    showFeedback('Texto sugerido com o link copiado!');
+    showFeedback(s.suggestedCopied);
   };
 
   const copyAnalysisToClipboard = (analysis: CandidateAnalysis) => {
     const parts = [
-      `Candidato: ${analysis.candidateName}`,
-      `Vaga: ${analysis.jobTitle}`,
-      `Compatibilidade: ${analysis.matchPercentage}%`,
-      analysis.recommendation ? `Parecer: ${analysis.recommendation}` : '',
-      analysis.strengths?.length ? `Pontos Fortes:\n- ${analysis.strengths.join('\n- ')}` : '',
-      analysis.gaps?.length ? `Lacunas:\n- ${analysis.gaps.join('\n- ')}` : '',
-      analysis.evidenceExcerpts?.length ? `Trechos do Currículo:\n- "${analysis.evidenceExcerpts.join('"\n- "')}"` : '',
+      `${s.candidateLabel}: ${analysis.candidateName}`,
+      `${s.jobLabel}: ${analysis.jobTitle}`,
+      `${s.matchLabel}: ${analysis.matchPercentage}%`,
+      analysis.recommendation ? `${s.verdictLabel}: ${analysis.recommendation}` : '',
+      analysis.strengths?.length ? `${s.strengthsLabel}:\n- ${analysis.strengths.join('\n- ')}` : '',
+      analysis.gaps?.length ? `${s.gapsLabel}:\n- ${analysis.gaps.join('\n- ')}` : '',
+      analysis.evidenceExcerpts?.length ? `${s.excerptsLabel}:\n- "${analysis.evidenceExcerpts.join('"\n- "')}"` : '',
     ];
     navigator.clipboard.writeText(parts.filter(Boolean).join('\n\n'));
-    showFeedback('Resumo da análise copiado!');
+    showFeedback(s.analysisCopied);
   };
 
   const copyScriptToClipboard = (script: SavedInterviewScript) => {
     const header = [
-      `Roteiro de Entrevista: ${script.role}`,
-      script.focus ? `Foco: ${script.focus}` : '',
+      `${s.scriptLabel}: ${script.role}`,
+      script.focus ? `${s.focusLabel}: ${script.focus}` : '',
     ].filter(Boolean).join('\n');
 
     const body = script.questions
       .map(
         (q, i) =>
-          `${i + 1}. [${q.category}] ${q.question}\nIntenção: ${q.intent}\nEvidências de Sucesso: ${q.expectedAnswer}`
+          `${i + 1}. [${q.category}] ${q.question}\n${s.intentLabel}: ${q.intent}\n${s.successLabel}: ${q.expectedAnswer}`
       )
       .join('\n\n');
 
     navigator.clipboard.writeText(`${header}\n\n${body}`);
-    showFeedback('Roteiro de entrevista copiado!');
+    showFeedback(s.scriptCopied);
   };
 
   const downloadPDF = () => {
@@ -197,27 +670,27 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       localStorage.removeItem('recruitai_job_history');
       setJobHistory([]);
       setSelectedJob(null);
-      showFeedback('Histórico de vagas limpo com sucesso.');
+      showFeedback(s.jobsCleared);
     } else if (activeTab === 'analyses') {
       localStorage.removeItem('recruitai_candidate_history');
       setAnalysisHistory([]);
       setSelectedAnalysis(null);
-      showFeedback('Histórico de análises limpo com sucesso.');
+      showFeedback(s.analysesCleared);
     } else {
       localStorage.removeItem('recruitai_interview_history');
       setInterviewHistory([]);
       setSelectedScript(null);
-      showFeedback('Histórico de roteiros limpo com sucesso.');
+      showFeedback(s.scriptsCleared);
     }
     setShowClearConfirm(false);
   };
 
   const buildPrefillFromAnalysis = (analysis: CandidateAnalysis): InterviewPrefill => {
-    const focusParts = [`Candidato: ${analysis.candidateName} (${analysis.matchPercentage}% de compatibilidade)`];
+    const focusParts = [s.prefillCandidate(analysis.candidateName, analysis.matchPercentage)];
     if (analysis.gaps?.length) {
-      focusParts.push(`Lacunas a investigar: ${analysis.gaps.slice(0, 2).join('; ')}`);
+      focusParts.push(s.prefillGaps(analysis.gaps.slice(0, 2).join('; ')));
     } else if (analysis.strengths?.length) {
-      focusParts.push(`Pontos fortes a validar: ${analysis.strengths.slice(0, 2).join('; ')}`);
+      focusParts.push(s.prefillStrengths(analysis.strengths.slice(0, 2).join('; ')));
     }
     return {
       role: analysis.jobTitle,
@@ -236,15 +709,15 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
 
   const clearModalCopy =
     activeTab === 'jobs'
-      ? { title: 'Limpar histórico de vagas?', desc: 'Esta ação apagará permanentemente todas as vagas salvas neste dispositivo.' }
+      ? { title: s.clearJobsTitle, desc: s.clearJobsDesc }
       : activeTab === 'analyses'
-      ? { title: 'Limpar histórico de análises?', desc: 'Esta ação apagará permanentemente todas as análises de currículo salvas neste dispositivo.' }
-      : { title: 'Limpar histórico de roteiros?', desc: 'Esta ação apagará permanentemente todos os roteiros de entrevista salvos neste dispositivo.' };
+      ? { title: s.clearAnalysesTitle, desc: s.clearAnalysesDesc }
+      : { title: s.clearScriptsTitle, desc: s.clearScriptsDesc };
 
   const tabs: { id: HistoryTab; label: string; icon: string; count: number }[] = [
-    { id: 'jobs', label: 'Vagas', icon: 'fa-briefcase', count: jobHistory.length },
-    { id: 'analyses', label: 'Análises', icon: 'fa-file-lines', count: analysisHistory.length },
-    { id: 'interviews', label: 'Entrevistas', icon: 'fa-comments', count: interviewHistory.length },
+    { id: 'jobs', label: s.tabJobs, icon: 'fa-briefcase', count: jobHistory.length },
+    { id: 'analyses', label: s.tabAnalyses, icon: 'fa-file-lines', count: analysisHistory.length },
+    { id: 'interviews', label: s.tabInterviews, icon: 'fa-comments', count: interviewHistory.length },
   ];
 
   return (
@@ -257,8 +730,8 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
           </div>
           <button
             onClick={() => setFeedback(null)}
-            title="Fechar aviso"
-            aria-label="Fechar aviso"
+            title={s.closeNotice}
+            aria-label={s.closeNotice}
             className="opacity-70 hover:opacity-100"
           >
             <i className="fas fa-times"></i>
@@ -281,13 +754,13 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 onClick={() => setShowClearConfirm(false)}
                 className="flex-1 py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-800 font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-xs uppercase tracking-wider"
               >
-                Cancelar
+                {s.cancel}
               </button>
               <button
                 onClick={confirmClearHistory}
                 className="flex-1 py-3 px-4 rounded-xl bg-red-500 text-white font-bold hover:bg-red-600 transition-all text-xs uppercase tracking-wider shadow-lg shadow-red-500/20"
               >
-                Confirmar
+                {s.confirm}
               </button>
             </div>
           </div>
@@ -297,10 +770,10 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 no-print">
         <div className="text-left">
           <h1 className="text-5xl font-black text-slate-900 dark:text-white mb-2 tracking-tight">
-            Cofre de <span className="text-orange-500">Histórico</span>
+            {s.titleA} <span className="text-orange-500">{s.titleB}</span>
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-lg font-medium">
-            Vagas, análises de currículo e roteiros de entrevista salvos neste dispositivo.
+            {s.subtitle}
           </p>
         </div>
         {activeCount > 0 && (
@@ -308,7 +781,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
             onClick={() => setShowClearConfirm(true)}
             className="px-6 py-3 text-red-500 hover:bg-red-500/10 rounded-2xl text-xs font-black transition-all border border-red-500/20 flex items-center gap-2 uppercase tracking-widest shrink-0"
           >
-            <i className="fas fa-fire-alt"></i> Limpar Categoria
+            <i className="fas fa-fire-alt"></i> {s.clearCategory}
           </button>
         )}
       </div>
@@ -340,15 +813,15 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         ))}
       </div>
 
-      {/* Tab: Vagas */}
+      {/* Jobs tab */}
       {activeTab === 'jobs' && (
         jobHistory.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border-2 border-dashed border-slate-200 dark:border-slate-800 p-24 text-center no-print">
             <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-8 text-slate-300 dark:text-slate-600 text-4xl shadow-sm">
               <i className="fas fa-archive"></i>
             </div>
-            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Nenhuma vaga salva</h3>
-            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">Inicie a geração de vagas para preencher seu banco de oportunidades.</p>
+            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{s.emptyJobsTitle}</h3>
+            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">{s.emptyJobsDesc}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 no-print">
@@ -366,12 +839,12 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     </span>
                     <button
                       onClick={() => deleteJobFromHistory(job.id)}
-                      aria-label={`Excluir vaga ${job.title}`}
-                      title="Excluir vaga"
+                      aria-label={s.deleteJobAria(job.title)}
+                      title={s.deleteJobTitle}
                       className="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1.5 text-[11px] font-bold"
                     >
                       <i className="fas fa-trash-alt"></i>
-                      <span>Excluir</span>
+                      <span>{s.delete}</span>
                     </button>
                   </div>
                   <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-3 leading-tight group-hover:text-orange-500 transition-colors">{job.title}</h3>
@@ -380,7 +853,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
                     <i className="far fa-calendar-alt text-purple-500"></i>
-                    {new Date(job.timestamp).toLocaleDateString()}
+                    {new Date(job.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
 
@@ -388,29 +861,29 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   {job.publicId && (
                     <button
                       onClick={() => copyPublicApplyLink(job)}
-                      title="Copiar link público de candidatura desta vaga"
+                      title={s.copyApplyLinkTitle}
                       className="w-full py-3 px-4 rounded-xl bg-orange-500/10 hover:bg-orange-500 text-orange-600 dark:text-orange-400 hover:text-white border border-orange-500/20 font-black text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-2"
                     >
                       <i className="fas fa-link"></i>
-                      <span>Copiar link de candidatura</span>
+                      <span>{s.copyApplyLink}</span>
                     </button>
                   )}
                   <div className="flex gap-3">
                     <button
                       onClick={() => setSelectedJob(job)}
-                      title="Abrir detalhes da vaga"
+                      title={s.openJobTitle}
                       className="flex-1 bg-slate-950 dark:bg-white dark:text-slate-950 text-white text-[11px] font-black py-4 rounded-2xl hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white transition-all flex items-center justify-center gap-2.5 uppercase tracking-widest shadow-lg"
                     >
-                      <i className="fas fa-external-link-alt text-xs"></i> Abrir
+                      <i className="fas fa-external-link-alt text-xs"></i> {s.open}
                     </button>
                     <button
                       onClick={() => shareJob(job)}
-                      title="Compartilhar vaga"
-                      aria-label={`Compartilhar vaga ${job.title}`}
+                      title={s.shareJobTitle}
+                      aria-label={s.shareJobAria(job.title)}
                       className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                     >
                       <i className="fas fa-share-nodes"></i>
-                      <span>Compartilhar</span>
+                      <span>{s.share}</span>
                     </button>
                   </div>
                 </div>
@@ -420,15 +893,15 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         )
       )}
 
-      {/* Tab: Análises de Currículo */}
+      {/* Analyses tab */}
       {activeTab === 'analyses' && (
         analysisHistory.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border-2 border-dashed border-slate-200 dark:border-slate-800 p-24 text-center no-print">
             <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-8 text-slate-300 dark:text-slate-600 text-4xl shadow-sm">
               <i className="fas fa-file-lines"></i>
             </div>
-            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Nenhuma análise salva</h3>
-            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">Avalie currículos na aba Ranking para manter seu histórico de triagens.</p>
+            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{s.emptyAnalysesTitle}</h3>
+            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">{s.emptyAnalysesDesc}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 no-print">
@@ -444,7 +917,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <div className="flex items-center gap-2 flex-wrap">
                       {analysis.status === 'pending' ? (
                         <span className="text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                          Aguardando análise
+                          {s.awaiting}
                         </span>
                       ) : (
                         <span
@@ -454,21 +927,21 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                               : 'bg-orange-100 dark:bg-orange-500/20 text-orange-600 dark:text-orange-400'
                           }`}
                         >
-                          {analysis.matchPercentage}% Compatível
+                          {s.compatible(analysis.matchPercentage)}
                         </span>
                       )}
                       <span className="text-[10px] font-black bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-3 py-1 rounded-full uppercase tracking-widest">
-                        {analysis.source || 'Manual'}
+                        {sourceLabel(analysis.source)}
                       </span>
                     </div>
                     <button
                       onClick={() => deleteAnalysisFromHistory(analysis.id)}
-                      aria-label={`Excluir análise de ${analysis.candidateName}`}
-                      title="Excluir análise"
+                      aria-label={s.deleteAnalysisAria(analysis.candidateName)}
+                      title={s.deleteAnalysisTitle}
                       className="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1.5 text-[11px] font-bold shrink-0"
                     >
                       <i className="fas fa-trash-alt"></i>
-                      <span>Excluir</span>
+                      <span>{s.delete}</span>
                     </button>
                   </div>
                   <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-1 leading-tight group-hover:text-purple-500 transition-colors">
@@ -478,30 +951,30 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     {analysis.jobTitle}
                   </p>
                   <p className="text-slate-500 dark:text-slate-400 text-sm mb-8 line-clamp-3 leading-relaxed font-medium">
-                    {analysis.recommendation || `${analysis.strengths?.length || 0} pontos fortes e ${analysis.gaps?.length || 0} lacunas identificadas.`}
+                    {analysis.recommendation || s.strengthsGaps(analysis.strengths?.length || 0, analysis.gaps?.length || 0)}
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
                     <i className="far fa-calendar-alt text-purple-500"></i>
-                    {new Date(analysis.timestamp).toLocaleDateString()}
+                    {new Date(analysis.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
 
                 <div className="flex gap-3 pt-6 border-t border-slate-100 dark:border-slate-800 relative z-10">
                   <button
                     onClick={() => setSelectedAnalysis(analysis)}
-                    title="Abrir detalhes da análise"
+                    title={s.openAnalysisTitle}
                     className="flex-1 bg-slate-950 dark:bg-white dark:text-slate-950 text-white text-[11px] font-black py-4 rounded-2xl hover:bg-purple-600 dark:hover:bg-purple-500 dark:hover:text-white transition-all flex items-center justify-center gap-2.5 uppercase tracking-widest shadow-lg"
                   >
-                    <i className="fas fa-external-link-alt text-xs"></i> Abrir
+                    <i className="fas fa-external-link-alt text-xs"></i> {s.open}
                   </button>
                   <button
                     onClick={() => copyAnalysisToClipboard(analysis)}
-                    title="Copiar resumo da análise"
-                    aria-label={`Copiar resumo de ${analysis.candidateName}`}
+                    title={s.copySummaryTitle}
+                    aria-label={s.copySummaryAria(analysis.candidateName)}
                     className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                   >
                     <i className="fas fa-copy"></i>
-                    <span>Copiar</span>
+                    <span>{s.copy}</span>
                   </button>
                 </div>
               </div>
@@ -510,15 +983,15 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         )
       )}
 
-      {/* Tab: Roteiros de Entrevista */}
+      {/* Interview scripts tab */}
       {activeTab === 'interviews' && (
         interviewHistory.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border-2 border-dashed border-slate-200 dark:border-slate-800 p-24 text-center no-print">
             <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-3xl flex items-center justify-center mx-auto mb-8 text-slate-300 dark:text-slate-600 text-4xl shadow-sm">
               <i className="fas fa-comments"></i>
             </div>
-            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">Nenhum roteiro salvo</h3>
-            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">Gere roteiros na aba Entrevistas para acessá-los aqui quando precisar.</p>
+            <h3 className="text-2xl font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{s.emptyScriptsTitle}</h3>
+            <p className="text-slate-400 dark:text-slate-600 mt-2 font-medium">{s.emptyScriptsDesc}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 no-print">
@@ -532,46 +1005,46 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 <div className="relative z-10">
                   <div className="flex justify-between items-start gap-2 mb-6">
                     <span className="text-[10px] font-black bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 px-3 py-1 rounded-full uppercase tracking-widest">
-                      {script.questions.length} Questões
+                      {s.questions(script.questions.length)}
                     </span>
                     <button
                       onClick={() => deleteScriptFromHistory(script.id)}
-                      aria-label={`Excluir roteiro para ${script.role}`}
-                      title="Excluir roteiro"
+                      aria-label={s.deleteScriptAria(script.role)}
+                      title={s.deleteScriptTitle}
                       className="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-500/10 transition-colors flex items-center gap-1.5 text-[11px] font-bold"
                     >
                       <i className="fas fa-trash-alt"></i>
-                      <span>Excluir</span>
+                      <span>{s.delete}</span>
                     </button>
                   </div>
                   <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-3 leading-tight group-hover:text-orange-500 transition-colors">
                     {script.role}
                   </h3>
                   <p className="text-slate-500 dark:text-slate-400 text-sm mb-8 line-clamp-3 leading-relaxed font-medium">
-                    {script.focus || 'Roteiro estruturado baseado em competências e comportamento.'}
+                    {script.focus || s.scriptFallback}
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
                     <i className="far fa-calendar-alt text-purple-500"></i>
-                    {new Date(script.timestamp).toLocaleDateString()}
+                    {new Date(script.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
 
                 <div className="flex gap-3 pt-6 border-t border-slate-100 dark:border-slate-800 relative z-10">
                   <button
                     onClick={() => setSelectedScript(script)}
-                    title="Abrir roteiro completo"
+                    title={s.openScriptTitle}
                     className="flex-1 bg-slate-950 dark:bg-white dark:text-slate-950 text-white text-[11px] font-black py-4 rounded-2xl hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white transition-all flex items-center justify-center gap-2.5 uppercase tracking-widest shadow-lg"
                   >
-                    <i className="fas fa-external-link-alt text-xs"></i> Abrir
+                    <i className="fas fa-external-link-alt text-xs"></i> {s.open}
                   </button>
                   <button
                     onClick={() => copyScriptToClipboard(script)}
-                    title="Copiar roteiro de entrevista"
-                    aria-label={`Copiar roteiro para ${script.role}`}
+                    title={s.copyScriptTitle}
+                    aria-label={s.copyScriptAria(script.role)}
                     className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                   >
                     <i className="fas fa-copy"></i>
-                    <span>Copiar</span>
+                    <span>{s.copy}</span>
                   </button>
                 </div>
               </div>
@@ -580,7 +1053,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         )
       )}
 
-      {/* Modal: Vaga */}
+      {/* Job modal */}
       {selectedJob && (
         <div
           className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
@@ -593,12 +1066,12 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
               <div className="flex items-center gap-3">
                 <div className="w-2 h-2 rounded-full bg-orange-500"></div>
-                <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">Histórico / Vaga</span>
+                <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em]">{s.historyJob}</span>
               </div>
               <button
                 onClick={() => setSelectedJob(null)}
-                title="Fechar vaga"
-                aria-label="Fechar vaga"
+                title={s.closeJob}
+                aria-label={s.closeJob}
                 className="w-10 h-10 rounded-xl hover:bg-red-500 hover:text-white flex items-center justify-center text-slate-400 transition-all"
               >
                 <i className="fas fa-times text-lg"></i>
@@ -634,7 +1107,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 <div className="space-y-16">
                   {selectedJob.summary && (
                     <section>
-                      <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-6">A Missão</h4>
+                      <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-6">{s.mission}</h4>
                       <p className="text-slate-700 dark:text-slate-300 text-2xl font-medium leading-relaxed">{selectedJob.summary}</p>
                     </section>
                   )}
@@ -642,7 +1115,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
                       {selectedJob.responsibilities?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">Responsabilidades</h4>
+                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.responsibilities}</h4>
                           <ul className="space-y-4">
                             {selectedJob.responsibilities.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
@@ -654,7 +1127,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       )}
                       {selectedJob.requirements?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-8">Requisitos Chave</h4>
+                          <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-8">{s.keyRequirements}</h4>
                           <ul className="space-y-4">
                             {selectedJob.requirements.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
@@ -670,7 +1143,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
                       {selectedJob.niceToHave?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">Diferenciais</h4>
+                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.niceToHave}</h4>
                           <ul className="space-y-4">
                             {selectedJob.niceToHave.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
@@ -682,7 +1155,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       )}
                       {selectedJob.benefits?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-8">Benefícios</h4>
+                          <h4 className="text-xs font-black text-orange-500 uppercase tracking-[0.3em] mb-8">{s.benefits}</h4>
                           <ul className="space-y-4">
                             {selectedJob.benefits.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
@@ -698,7 +1171,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <section className="bg-orange-50/70 dark:bg-orange-950/20 p-6 sm:p-8 rounded-3xl border border-orange-200 dark:border-orange-500/30 no-print space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h4 className="text-xs font-black text-orange-600 dark:text-orange-400 uppercase tracking-[0.25em] flex items-center gap-2">
-                          <i className="fas fa-link"></i> Link Público de Candidatura
+                          <i className="fas fa-link"></i> {s.publicLinkTitle}
                         </h4>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -706,14 +1179,14 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                             onClick={() => copyPublicApplyLink(selectedJob)}
                             className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-black text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5"
                           >
-                            <i className="fas fa-copy"></i> Copiar link de candidatura
+                            <i className="fas fa-copy"></i> {s.copyApplyLink}
                           </button>
                           <button
                             type="button"
                             onClick={() => copySuggestedPostWithLink(selectedJob)}
                             className="px-4 py-2 border border-orange-300 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 rounded-xl font-black text-[10px] uppercase tracking-wider hover:bg-white dark:hover:bg-slate-900 transition-all"
                           >
-                            Copiar texto + link
+                            {s.copyTextLink}
                           </button>
                         </div>
                       </div>
@@ -734,7 +1207,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 onClick={() => deleteJobFromHistory(selectedJob.id)}
                 className="px-6 py-4 border border-red-500/30 text-red-500 rounded-2xl font-black hover:bg-red-500/10 transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest"
               >
-                <i className="fas fa-trash-alt"></i> Excluir
+                <i className="fas fa-trash-alt"></i> {s.delete}
               </button>
               <div className="flex flex-wrap gap-4">
                 {selectedJob.publicId && (
@@ -742,20 +1215,20 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     onClick={() => copyPublicApplyLink(selectedJob)}
                     className="px-6 py-4 bg-orange-500 text-white rounded-2xl font-black hover:bg-orange-600 transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest shadow-lg shadow-orange-500/20"
                   >
-                    <i className="fas fa-link"></i> Copiar link de candidatura
+                    <i className="fas fa-link"></i> {s.copyApplyLink}
                   </button>
                 )}
                 <button
                   onClick={() => shareJob(selectedJob)}
                   className="px-8 py-4 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-3 text-[11px] uppercase tracking-widest"
                 >
-                  <i className="fas fa-share-nodes text-purple-500"></i> Compartilhar
+                  <i className="fas fa-share-nodes text-purple-500"></i> {s.share}
                 </button>
                 <button
                   onClick={downloadPDF}
                   className="px-10 py-4 bg-slate-950 dark:bg-white text-white dark:text-slate-950 rounded-2xl font-black hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white transition-all flex items-center gap-3 text-[11px] uppercase tracking-widest shadow-xl"
                 >
-                  <i className="fas fa-file-pdf"></i> Baixar PDF
+                  <i className="fas fa-file-pdf"></i> {s.downloadPdf}
                 </button>
               </div>
             </div>
@@ -763,7 +1236,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         </div>
       )}
 
-      {/* Modal: Análise de Currículo */}
+      {/* Analysis modal */}
       {selectedAnalysis && (
         <div
           className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
@@ -776,7 +1249,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
               <div>
                 <span className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] block mb-1">
-                  Análise de Currículo • {selectedAnalysis.source || 'Manual'}
+                  {s.analysisOf} • {sourceLabel(selectedAnalysis.source)}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                   {selectedAnalysis.candidateName}
@@ -797,8 +1270,8 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
               </div>
               <button
                 onClick={() => setSelectedAnalysis(null)}
-                title="Fechar análise"
-                aria-label="Fechar análise"
+                title={s.closeAnalysis}
+                aria-label={s.closeAnalysis}
                 className="w-11 h-11 rounded-xl hover:bg-red-500 hover:text-white flex items-center justify-center text-slate-400 transition-all shrink-0"
               >
                 <i className="fas fa-times text-lg"></i>
@@ -809,11 +1282,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50 dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 block mb-1">
-                    Compatibilidade com a Vaga
+                    {s.matchWithJob}
                   </span>
                   {selectedAnalysis.status === 'pending' ? (
                     <span className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 text-xs font-black uppercase tracking-wider mt-1">
-                      <i className="fas fa-clock"></i> Aguardando análise
+                      <i className="fas fa-clock"></i> {s.awaiting}
                     </span>
                   ) : (
                     <div className="flex items-center gap-4">
@@ -830,13 +1303,13 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   )}
                 </div>
                 <span className="text-xs font-bold text-slate-400">
-                  {new Date(selectedAnalysis.timestamp).toLocaleDateString()}
+                  {new Date(selectedAnalysis.timestamp).toLocaleDateString(lang)}
                 </span>
               </div>
 
               {selectedAnalysis.recommendation && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">Parecer Geral</h4>
+                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.verdictGeneral}</h4>
                   <p className="text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
                     {selectedAnalysis.recommendation}
                   </p>
@@ -846,7 +1319,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="bg-green-500/5 border border-green-500/20 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-green-600 dark:text-green-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-circle-check"></i> Pontos Fortes
+                    <i className="fas fa-circle-check"></i> {s.strengths}
                   </h4>
                   {selectedAnalysis.strengths?.length ? (
                     <ul className="space-y-2.5">
@@ -858,13 +1331,13 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">Nenhum ponto forte registrado.</p>
+                    <p className="text-sm text-slate-400">{s.noStrengths}</p>
                   )}
                 </div>
 
                 <div className="bg-orange-500/5 border border-orange-500/20 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-orange-600 dark:text-orange-400 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-triangle-exclamation"></i> Lacunas nos Requisitos
+                    <i className="fas fa-triangle-exclamation"></i> {s.gapsTitle}
                   </h4>
                   {selectedAnalysis.gaps?.length ? (
                     <ul className="space-y-2.5">
@@ -876,14 +1349,14 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-slate-400">Nenhuma lacuna relevante identificada.</p>
+                    <p className="text-sm text-slate-400">{s.noGaps}</p>
                   )}
                 </div>
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
                 <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                  <i className="fas fa-quote-left"></i> Trechos do Currículo que Sustentam a Avaliação
+                  <i className="fas fa-quote-left"></i> {s.excerptsTitle}
                 </h4>
                 {selectedAnalysis.evidenceExcerpts?.length ? (
                   <div className="space-y-3">
@@ -897,14 +1370,14 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-400">Nenhum trecho literal registrado para esta análise.</p>
+                  <p className="text-sm text-slate-400">{s.noExcerpts}</p>
                 )}
               </div>
 
               {selectedAnalysis.suggestedQuestions?.length > 0 && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
                   <h4 className="text-xs font-black text-blue-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
-                    <i className="fas fa-comments"></i> Perguntas Sugeridas
+                    <i className="fas fa-comments"></i> {s.suggestedQuestions}
                   </h4>
                   <ul className="space-y-2.5">
                     {selectedAnalysis.suggestedQuestions.map((q, idx) => (
@@ -923,7 +1396,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 onClick={() => deleteAnalysisFromHistory(selectedAnalysis.id)}
                 className="px-6 py-3 border border-red-500/30 text-red-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-red-500/10 transition-all flex items-center gap-2"
               >
-                <i className="fas fa-trash-alt"></i> Excluir
+                <i className="fas fa-trash-alt"></i> {s.delete}
               </button>
               <div className="flex flex-wrap gap-3">
                 {onInterviewClick && (
@@ -935,20 +1408,20 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     }}
                     className="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2"
                   >
-                    <i className="fas fa-comments"></i> Preparar Entrevista
+                    <i className="fas fa-comments"></i> {s.prepareInterview}
                   </button>
                 )}
                 <button
                   onClick={() => copyAnalysisToClipboard(selectedAnalysis)}
                   className="px-6 py-3 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-2"
                 >
-                  <i className="fas fa-copy"></i> Copiar
+                  <i className="fas fa-copy"></i> {s.copy}
                 </button>
                 <button
                   onClick={() => setSelectedAnalysis(null)}
                   className="px-8 py-3 bg-slate-950 dark:bg-white text-white dark:text-slate-950 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white transition-all"
                 >
-                  Fechar
+                  {s.close}
                 </button>
               </div>
             </div>
@@ -956,7 +1429,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
         </div>
       )}
 
-      {/* Modal: Roteiro de Entrevista */}
+      {/* Interview script modal */}
       {selectedScript && (
         <div
           className="fixed inset-0 z-[100] flex overflow-y-auto p-4 sm:p-6 bg-slate-950/90 backdrop-blur-md animate-fade-in no-print"
@@ -969,21 +1442,21 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
               <div>
                 <span className="text-[10px] font-black text-orange-500 uppercase tracking-[0.3em] block mb-1">
-                  Roteiro de Entrevista • {selectedScript.questions.length} Questões
+                  {s.scriptLabel} • {s.questions(selectedScript.questions.length)}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
                   {selectedScript.role}
                 </h3>
                 {selectedScript.focus && (
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
-                    Foco: {selectedScript.focus}
+                    {s.focusLabel}: {selectedScript.focus}
                   </p>
                 )}
               </div>
               <button
                 onClick={() => setSelectedScript(null)}
-                title="Fechar roteiro"
-                aria-label="Fechar roteiro"
+                title={s.closeScript}
+                aria-label={s.closeScript}
                 className="w-11 h-11 rounded-xl hover:bg-red-500 hover:text-white flex items-center justify-center text-slate-400 transition-all shrink-0"
               >
                 <i className="fas fa-times text-lg"></i>
@@ -1013,13 +1486,13 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm pt-4 border-t border-slate-200 dark:border-slate-800">
                     <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-100 dark:border-slate-800">
                       <span className="block font-black text-orange-500 uppercase tracking-widest text-[10px] mb-2">
-                        Intenção da Pergunta
+                        {s.questionIntent}
                       </span>
                       <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed">{q.intent}</p>
                     </div>
                     <div className="bg-purple-50/50 dark:bg-purple-900/10 p-5 rounded-2xl border border-purple-100/50 dark:border-purple-900/20">
                       <span className="block font-black text-purple-500 uppercase tracking-widest text-[10px] mb-2">
-                        Evidências de Sucesso
+                        {s.successEvidence}
                       </span>
                       <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed italic">"{q.expectedAnswer}"</p>
                     </div>
@@ -1033,20 +1506,20 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 onClick={() => deleteScriptFromHistory(selectedScript.id)}
                 className="px-6 py-3 border border-red-500/30 text-red-500 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-red-500/10 transition-all flex items-center gap-2"
               >
-                <i className="fas fa-trash-alt"></i> Excluir
+                <i className="fas fa-trash-alt"></i> {s.delete}
               </button>
               <div className="flex flex-wrap gap-3">
                 <button
                   onClick={() => copyScriptToClipboard(selectedScript)}
                   className="px-6 py-3 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-2"
                 >
-                  <i className="fas fa-copy"></i> Copiar Roteiro
+                  <i className="fas fa-copy"></i> {s.copyScript}
                 </button>
                 <button
                   onClick={() => setSelectedScript(null)}
                   className="px-8 py-3 bg-slate-950 dark:bg-white text-white dark:text-slate-950 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-orange-500 dark:hover:bg-orange-500 dark:hover:text-white transition-all"
                 >
-                  Fechar
+                  {s.close}
                 </button>
               </div>
             </div>
