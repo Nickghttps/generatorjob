@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lang, pick, useLang } from '../i18n';
+import { Lang, PLAN_PRICES, billingNote, CurrencySelector, formatPrice, pick, useLang } from '../i18n';
 
 interface TrialLimitNoticeProps {
   type: 'jobs' | 'resumes' | 'daily';
@@ -16,9 +16,9 @@ const STR_PT_BR = {
   dailyDescription:
     'O teto diário de usos de teste foi atingido hoje para preservar a estabilidade da plataforma. Tente novamente amanhã ou entre em contato conosco para conhecer os planos com ambiente dedicado.',
   plansTitle: 'Planos, sem letra miúda:',
-  planPayAsYouGo: 'Avulso: R$ 29 por vaga, até 30 análises de currículo.',
-  planEssential: 'Essencial: R$ 49/mês, 5 vagas e 100 análises por mês.',
-  planProfessional: 'Profissional: R$ 99/mês, 15 vagas, 300 análises e roteiros de entrevista.',
+  planPayAsYouGo: 'Avulso: {single} por vaga, até 30 análises de currículo.',
+  planEssential: 'Essencial: {essential}/mês, 5 vagas e 100 análises por mês.',
+  planProfessional: 'Profissional: {professional}/mês, 15 vagas, 300 análises e roteiros de entrevista.',
   planFounder: 'Cliente fundador paga metade nos 3 primeiros meses.',
   whatsappCta: 'Conhecer planos no WhatsApp',
   linkedinCta: 'Contato via LinkedIn',
@@ -37,9 +37,9 @@ const STR: Record<Lang, Str> = {
     dailyDescription:
       'O limite diário de utilizações de teste foi atingido hoje para preservar a estabilidade da plataforma. Tente novamente amanhã ou entre em contacto connosco para conhecer os planos com ambiente dedicado.',
     plansTitle: 'Planos, sem letras pequenas:',
-    planPayAsYouGo: 'Avulso: R$ 29 por vaga, até 30 análises de currículo.',
-    planEssential: 'Essencial: R$ 49/mês, 5 vagas e 100 análises por mês.',
-    planProfessional: 'Profissional: R$ 99/mês, 15 vagas, 300 análises e guiões de entrevista.',
+    planPayAsYouGo: 'Avulso: {single} por vaga, até 30 análises de currículo.',
+    planEssential: 'Essencial: {essential}/mês, 5 vagas e 100 análises por mês.',
+    planProfessional: 'Profissional: {professional}/mês, 15 vagas, 300 análises e guiões de entrevista.',
     planFounder: 'Cliente fundador paga metade nos 3 primeiros meses.',
     whatsappCta: 'Conhecer planos no WhatsApp',
     linkedinCta: 'Contacto via LinkedIn',
@@ -55,9 +55,9 @@ const STR: Record<Lang, Str> = {
     dailyDescription:
       "Today's daily trial-use cap has been reached to keep the platform stable. Try again tomorrow or get in touch to see the plans with a dedicated environment.",
     plansTitle: 'Plans, no fine print:',
-    planPayAsYouGo: 'Pay-as-you-go: R$29 per job, up to 30 résumé analyses.',
-    planEssential: 'Essential: R$49/month, 5 jobs and 100 analyses per month.',
-    planProfessional: 'Professional: R$99/month, 15 jobs, 300 analyses and interview scripts.',
+    planPayAsYouGo: 'Pay-as-you-go: {single} per job, up to 30 résumé analyses.',
+    planEssential: 'Essential: {essential}/month, 5 jobs and 100 analyses per month.',
+    planProfessional: 'Professional: {professional}/month, 15 jobs, 300 analyses and interview scripts.',
     planFounder: 'Founding clients pay half for the first 3 months.',
     whatsappCta: 'See plans on WhatsApp',
     linkedinCta: 'Contact via LinkedIn',
@@ -73,9 +73,9 @@ const STR: Record<Lang, Str> = {
     dailyDescription:
       'Hoy se alcanzó el tope diario de usos de prueba para preservar la estabilidad de la plataforma. Inténtalo de nuevo mañana o contáctanos para conocer los planes con ambiente dedicado.',
     plansTitle: 'Planes, sin letra pequeña:',
-    planPayAsYouGo: 'Por vacante: R$ 29 por vacante, hasta 30 análisis de currículum.',
-    planEssential: 'Esencial: R$ 49/mes, 5 vacantes y 100 análisis por mes.',
-    planProfessional: 'Profesional: R$ 99/mes, 15 vacantes, 300 análisis y guiones de entrevista.',
+    planPayAsYouGo: 'Por vacante: {single} por vacante, hasta 30 análisis de currículum.',
+    planEssential: 'Esencial: {essential}/mes, 5 vacantes y 100 análisis por mes.',
+    planProfessional: 'Profesional: {professional}/mes, 15 vacantes, 300 análisis y guiones de entrevista.',
     planFounder: 'El cliente fundador paga la mitad durante los 3 primeros meses.',
     whatsappCta: 'Conocer planes en WhatsApp',
     linkedinCta: 'Contacto por LinkedIn',
@@ -83,7 +83,13 @@ const STR: Record<Lang, Str> = {
 };
 
 const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
-  const { lang } = useLang();
+  const { lang, currency } = useLang();
+  const prices = PLAN_PRICES[currency];
+  const fill = (tpl: string) =>
+    tpl
+      .replace('{single}', formatPrice(prices.single, currency, lang))
+      .replace('{essential}', formatPrice(prices.essential, currency, lang))
+      .replace('{professional}', formatPrice(prices.professional, currency, lang));
   const s = pick(STR, lang);
   const copy =
     type === 'jobs'
@@ -109,11 +115,15 @@ const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
       </div>
 
       <div className="rounded-2xl bg-white/60 dark:bg-white/5 border border-slate-200 dark:border-slate-800 p-4 text-sm text-slate-600 dark:text-slate-300 space-y-1">
-        <p className="font-black text-slate-900 dark:text-white">{s.plansTitle}</p>
-        <p>{s.planPayAsYouGo}</p>
-        <p>{s.planEssential}</p>
-        <p>{s.planProfessional}</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-black text-slate-900 dark:text-white">{s.plansTitle}</p>
+          <CurrencySelector compact />
+        </div>
+        <p>{fill(s.planPayAsYouGo)}</p>
+        <p>{fill(s.planEssential)}</p>
+        <p>{fill(s.planProfessional)}</p>
         <p>{s.planFounder}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{billingNote(lang, currency)}</p>
       </div>
 
       <div className="flex flex-wrap gap-3 pt-1">

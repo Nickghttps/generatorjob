@@ -16,7 +16,7 @@
   .logo span{background:linear-gradient(90deg,var(--orange),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
   .nav nav{display:flex;align-items:center;gap:20px}
   .nav a{color:var(--muted);text-decoration:none;font-size:.95rem;white-space:nowrap}
-  .lang-select{font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px;max-width:190px;cursor:pointer}
+  .lang-select,.currency-select{font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px;max-width:190px;cursor:pointer}
   .btn{display:inline-block;background:linear-gradient(90deg,var(--orange),var(--purple));color:#fff!important;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
   .btn:hover{opacity:.92}
   .hero{text-align:center;padding:72px 0 56px}
@@ -48,7 +48,8 @@
     .logo{font-size:1.05rem}
     .nav nav{gap:10px}
     .nav a{display:none}
-    .lang-select{max-width:150px;font-size:.85rem;padding:7px 4px}
+    .lang-select{max-width:118px;font-size:.82rem;padding:7px 4px}
+    .currency-select{max-width:76px;font-size:.82rem;padding:7px 4px}
   }
 </style>
 </head>
@@ -63,6 +64,11 @@
       <option value="pt-PT">Português (Portugal)</option>
       <option value="en">English</option>
       <option value="es">Español</option>
+    </select>
+    <select id="currencySelect" class="currency-select" aria-label="Moeda">
+      <option value="BRL">BRL (R$)</option>
+      <option value="USD">USD ($)</option>
+      <option value="EUR">EUR (€)</option>
     </select>
     <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
   </nav>
@@ -88,35 +94,36 @@
 
   <section id="planos">
     <h2 data-i18n="plansTitle">Planos simples, sem surpresa</h2>
-    <p class="sub" data-i18n="plansSub">Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo. Pagamento via Pix.</p>
+    <p class="sub" data-i18n="plansSub">Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo.</p>
     <div class="grid">
       <div class="card">
         <h3 data-i18n="planFreeName">Teste gratuito</h3>
-        <div class="price">R$ 0</div>
+        <div class="price"><span data-price="free">R$ 0</span></div>
         <ul><li data-i18n="free1">3 vagas geradas com IA</li><li data-i18n="free2">5 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="noCard">Sem cartão de crédito</li></ul>
         <a class="btn" href="/app" data-i18n="startTest">Começar o teste</a>
       </div>
       <div class="card">
         <h3 data-i18n="planSingleName">Avulso</h3>
-        <div class="price">R$ 29 <small data-i18n="perJob">/ vaga</small></div>
+        <div class="price"><span data-price="single">R$ 29</span> <small data-i18n="perJob">/ vaga</small></div>
         <ul><li data-i18n="single1">1 vaga completa</li><li data-i18n="single2">Até 30 análises de currículo</li><li data-i18n="single3">Link de candidatura próprio</li><li data-i18n="single4">Ideal para uma contratação pontual</li></ul>
         <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card featured">
         <span class="tag" data-i18n="tagMostChosen">Mais escolhido</span>
         <h3 data-i18n="planEssentialName">Essencial</h3>
-        <div class="price">R$ 49 <small data-i18n="perMonth">/ mês</small></div>
+        <div class="price"><span data-price="essential">R$ 49</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="ess1">5 vagas por mês</li><li data-i18n="ess2">100 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="ess4">Ranking com justificativa</li></ul>
         <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card">
         <h3 data-i18n="planProName">Profissional</h3>
-        <div class="price">R$ 99 <small data-i18n="perMonth">/ mês</small></div>
+        <div class="price"><span data-price="professional">R$ 99</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="pro1">15 vagas por mês</li><li data-i18n="pro2">300 análises de currículo</li><li data-i18n="pro3">Roteiros de entrevista com IA</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li></ul>
         <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
     </div>
     <p class="note" data-i18n-html="founderNote">Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.</p>
+    <p class="note" id="billingNote">Cobrança inicial manual, via Pix. Sem checkout automático por enquanto.</p>
   </section>
 
   <div class="cta">
@@ -131,13 +138,45 @@
 <script>
 (function () {
   var LANG_KEY = "generatorjob_lang";
+  var CURRENCY_KEY = "generatorjob_currency";
   var SUPPORTED = ["pt-BR", "pt-PT", "en", "es"];
+  var CURRENCIES = ["BRL", "USD", "EUR"];
+  var PRICES = {
+    BRL: { free: 0, single: 29, essential: 49, professional: 99 },
+    USD: { free: 0, single: 9, essential: 15, professional: 29 },
+    EUR: { free: 0, single: 8, essential: 14, professional: 27 }
+  };
+  var BILLING = {
+    "pt-BR": {
+      BRL: "Cobrança inicial manual, via Pix. Sem checkout automático por enquanto.",
+      USD: "Cobrança inicial manual: para valores em dólar, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto.",
+      EUR: "Cobrança inicial manual: para valores em euro, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto."
+    },
+    "pt-PT": {
+      BRL: "Cobrança inicial manual, via Pix (Brasil). Sem checkout automático por enquanto.",
+      USD: "Cobrança inicial manual: para valores em dólares, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto.",
+      EUR: "Cobrança inicial manual: para valores em euros, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto."
+    },
+    "en": {
+      BRL: "Billing starts manually, via Pix (Brazil). No automatic checkout for now.",
+      USD: "Billing starts manually: for prices in US dollars, payment is arranged directly with us. No automatic checkout for now.",
+      EUR: "Billing starts manually: for prices in euros, payment is arranged directly with us. No automatic checkout for now."
+    },
+    "es": {
+      BRL: "La facturación inicial es manual, mediante Pix (Brasil). Sin pago automático por ahora.",
+      USD: "La facturación inicial es manual: para precios en dólares, el pago se acuerda directamente con nosotros. Sin pago automático por ahora.",
+      EUR: "La facturación inicial es manual: para precios en euros, el pago se acuerda directamente con nosotros. Sin pago automático por ahora."
+    }
+  };
+  var currentLang = "pt-BR";
+  var currentCurrency = "BRL";
 
   var I18N = {
     "pt-BR": {
       title: "GeneratorJob — Contrate mais rápido com ajuda de IA",
       metaDescription: "Crie a vaga, receba candidaturas por um link próprio e veja o ranking dos candidatos analisados por IA. Teste grátis, sem cartão.",
       langLabel: "Idioma",
+      currencyLabel: "Moeda",
       navHow: "Como funciona",
       navPlans: "Planos",
       tryFree: "Testar grátis",
@@ -154,7 +193,7 @@
       step3Title: "Veja o ranking",
       step3Text: "Cada currículo é analisado e pontuado com justificativa. Você entrevista primeiro quem tem mais a ver com a vaga, com roteiro de entrevista pronto.",
       plansTitle: "Planos simples, sem surpresa",
-      plansSub: "Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo. Pagamento via Pix.",
+      plansSub: "Comece no teste gratuito. Quando precisar de mais, escolha o plano do seu ritmo.",
       planFreeName: "Teste gratuito",
       free1: "3 vagas geradas com IA",
       free2: "5 análises de currículo",
@@ -187,6 +226,7 @@
       title: "GeneratorJob — Contrate mais depressa com ajuda de IA",
       metaDescription: "Crie a vaga, receba candidaturas através de uma ligação própria e veja a classificação dos candidatos analisados por IA. Experimente grátis, sem cartão.",
       langLabel: "Idioma",
+      currencyLabel: "Moeda",
       navHow: "Como funciona",
       navPlans: "Planos",
       tryFree: "Experimentar grátis",
@@ -203,7 +243,7 @@
       step3Title: "Veja a classificação",
       step3Text: "Cada currículo é analisado e pontuado, com justificação. Entreviste primeiro quem melhor se adequa à vaga, com um guião de entrevista pronto.",
       plansTitle: "Planos simples, sem surpresas",
-      plansSub: "Comece com o teste gratuito. Quando precisar de mais, escolha o plano adequado ao seu ritmo. Pagamento via Pix.",
+      plansSub: "Comece com o teste gratuito. Quando precisar de mais, escolha o plano adequado ao seu ritmo.",
       planFreeName: "Teste gratuito",
       free1: "3 vagas geradas com IA",
       free2: "5 análises de currículos",
@@ -236,6 +276,7 @@
       title: "GeneratorJob — Hire faster with AI help",
       metaDescription: "Create the job, receive applications through your own link, and see candidates ranked by AI analysis. Try it free, no card required.",
       langLabel: "Language",
+      currencyLabel: "Currency",
       navHow: "How it works",
       navPlans: "Plans",
       tryFree: "Try free",
@@ -252,7 +293,7 @@
       step3Title: "See the ranking",
       step3Text: "Every résumé is analyzed and scored, with reasoning. Interview the best matches first, with a ready-made interview guide.",
       plansTitle: "Simple plans, no surprises",
-      plansSub: "Start with the free trial. When you need more, choose the plan that fits your pace. Payment via Pix.",
+      plansSub: "Start with the free trial. When you need more, choose the plan that fits your pace.",
       planFreeName: "Free trial",
       free1: "3 AI-generated job posts",
       free2: "5 résumé analyses",
@@ -285,6 +326,7 @@
       title: "GeneratorJob — Contrata más rápido con ayuda de IA",
       metaDescription: "Crea la vacante, recibe candidaturas a través de tu propio enlace y consulta la clasificación de candidatos analizados por IA. Pruébalo gratis, sin tarjeta.",
       langLabel: "Idioma",
+      currencyLabel: "Moneda",
       navHow: "Cómo funciona",
       navPlans: "Planes",
       tryFree: "Probar gratis",
@@ -301,7 +343,7 @@
       step3Title: "Consulta la clasificación",
       step3Text: "Cada currículum se analiza y se puntúa, con su justificación. Entrevista primero a quienes mejor encajan con la vacante, con una guía de entrevista lista.",
       plansTitle: "Planes sencillos, sin sorpresas",
-      plansSub: "Empieza con la prueba gratuita. Cuando necesites más, elige el plan que se adapte a tu ritmo. Pago mediante Pix.",
+      plansSub: "Empieza con la prueba gratuita. Cuando necesites más, elige el plan que se adapte a tu ritmo.",
       planFreeName: "Prueba gratuita",
       free1: "3 vacantes generadas con IA",
       free2: "5 análisis de CV",
@@ -360,8 +402,54 @@
     return "pt-BR";
   }
 
+  function defaultCurrency(lang) {
+    if (lang === "pt-PT" || lang === "es") return "EUR";
+    if (lang === "en") return "USD";
+    return "BRL";
+  }
+
+  function savedCurrency() {
+    try {
+      var fromStorage = localStorage.getItem(CURRENCY_KEY);
+      if (CURRENCIES.indexOf(fromStorage) !== -1) return fromStorage;
+    } catch (e) { /* localStorage indisponível: tenta o cookie */ }
+    var match = document.cookie.match(new RegExp("(?:^|; )" + CURRENCY_KEY + "=([^;]*)"));
+    if (match && CURRENCIES.indexOf(match[1]) !== -1) return match[1];
+    return null;
+  }
+
+  function formatPrice(amount, currency, lang) {
+    if (currency === "BRL") return "R$ " + amount;
+    if (currency === "USD") return lang === "en" ? "$" + amount : "US$ " + amount;
+    return lang === "en" ? "€" + amount : amount + " €";
+  }
+
+  function applyCurrency(currency, persist) {
+    if (CURRENCIES.indexOf(currency) === -1) currency = "BRL";
+    currentCurrency = currency;
+    var priceEls = document.querySelectorAll("[data-price]");
+    for (var i = 0; i < priceEls.length; i++) {
+      var plan = priceEls[i].getAttribute("data-price");
+      if (PRICES[currency][plan] !== undefined) {
+        priceEls[i].textContent = formatPrice(PRICES[currency][plan], currency, currentLang);
+      }
+    }
+    var note = document.getElementById("billingNote");
+    if (note) note.textContent = BILLING[currentLang][currency];
+    var select = document.getElementById("currencySelect");
+    if (select) {
+      select.value = currency;
+      select.setAttribute("aria-label", I18N[currentLang].currencyLabel || "Moeda");
+    }
+    if (persist) {
+      try { localStorage.setItem(CURRENCY_KEY, currency); } catch (e) { /* ignora */ }
+      document.cookie = CURRENCY_KEY + "=" + currency + ";path=/;max-age=31536000;samesite=lax";
+    }
+  }
+
   function applyLang(lang) {
     if (!isSupported(lang)) lang = "pt-BR";
+    currentLang = lang;
     var dict = I18N[lang];
     document.documentElement.lang = lang;
     document.title = dict.title;
@@ -387,11 +475,17 @@
 
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignora */ }
     document.cookie = LANG_KEY + "=" + lang + ";path=/;max-age=31536000;samesite=lax";
+    // Sem escolha explícita de moeda, ela acompanha o idioma.
+    applyCurrency(savedCurrency() || defaultCurrency(lang), false);
   }
 
   var selectEl = document.getElementById("langSelect");
   if (selectEl) {
     selectEl.addEventListener("change", function () { applyLang(selectEl.value); });
+  }
+  var currencyEl = document.getElementById("currencySelect");
+  if (currencyEl) {
+    currencyEl.addEventListener("change", function () { applyCurrency(currencyEl.value, true); });
   }
   applyLang(detectLang());
 })();

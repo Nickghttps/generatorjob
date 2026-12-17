@@ -8,7 +8,7 @@ import InterviewPrep from './components/InterviewPrep';
 import HistoryView from './components/HistoryView';
 import PublicApplicationPage from './components/PublicApplicationPage';
 import AuthBar from './components/AuthBar';
-import { useLang, pick, LanguageSelector, Lang } from './i18n';
+import { useLang, pick, LanguageSelector, CurrencySelector, Lang } from './i18n';
 
 const STR: Record<Lang, any> = {
  'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
@@ -144,6 +144,7 @@ const App: React.FC = () => {
               <div className="w-px h-8 bg-slate-200 dark:bg-slate-800 mx-2 hidden sm:block"></div>
 
               <LanguageSelector compact />
+              <span className="hidden sm:inline-flex"><CurrencySelector compact /></span>
               <AuthBar />
 
               <button 
@@ -187,6 +188,10 @@ const App: React.FC = () => {
                   {item.label}
                 </button>
               ))}
+              <div className="flex items-center justify-between px-4 py-2">
+                <span className="text-xs font-black uppercase tracking-widest text-slate-500">BRL / USD / EUR</span>
+                <CurrencySelector compact />
+              </div>
             </div>
           </div>
         )}
