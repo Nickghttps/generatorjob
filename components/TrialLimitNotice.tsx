@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lang, PLAN_PRICES, billingNote, CurrencySelector, formatPrice, pick, useLang } from '../i18n';
+import { Lang, PAYPAL_EMAIL, PLAN_PRICES, billingNote, CurrencySelector, formatPrice, paypalUrl, pick, useLang } from '../i18n';
 
 interface TrialLimitNoticeProps {
   type: 'jobs' | 'resumes' | 'daily';
@@ -20,6 +20,11 @@ const STR_PT_BR = {
   planEssential: 'Essencial: {essential}/mês, 5 vagas e 100 análises por mês.',
   planProfessional: 'Profissional: {professional}/mês, 15 vagas, 300 análises e roteiros de entrevista.',
   planFounder: 'Cliente fundador paga metade nos 3 primeiros meses.',
+  payMethods: 'Pagamento sem cartão: Pix (Brasil), PayPal (dólar/euro) ou USDT a combinar. Escolha o plano, pague e avise a gente: confirmamos e liberamos o acesso.',
+  paypalTo: 'PayPal: {email}',
+  payBtn: 'Pagar {plan} com PayPal — {price}',
+  planNames: { single: 'GeneratorJob Avulso', essential: 'GeneratorJob Essencial (mensal)', professional: 'GeneratorJob Profissional (mensal)' },
+  planShort: { single: 'Avulso', essential: 'Essencial', professional: 'Profissional' },
   whatsappCta: 'Conhecer planos no WhatsApp',
   linkedinCta: 'Contato via LinkedIn',
 };
@@ -41,6 +46,11 @@ const STR: Record<Lang, Str> = {
     planEssential: 'Essencial: {essential}/mês, 5 vagas e 100 análises por mês.',
     planProfessional: 'Profissional: {professional}/mês, 15 vagas, 300 análises e guiões de entrevista.',
     planFounder: 'Cliente fundador paga metade nos 3 primeiros meses.',
+    payMethods: 'Pagamento sem cartão: Pix (Brasil), PayPal (dólares/euros) ou USDT a combinar. Escolha o plano, pague e avise-nos: confirmamos e libertamos o acesso.',
+    paypalTo: 'PayPal: {email}',
+    payBtn: 'Pagar {plan} com PayPal — {price}',
+    planNames: { single: 'GeneratorJob Pontual', essential: 'GeneratorJob Essencial (mensal)', professional: 'GeneratorJob Profissional (mensal)' },
+    planShort: { single: 'Pontual', essential: 'Essencial', professional: 'Profissional' },
     whatsappCta: 'Conhecer planos no WhatsApp',
     linkedinCta: 'Contacto via LinkedIn',
   },
@@ -59,6 +69,11 @@ const STR: Record<Lang, Str> = {
     planEssential: 'Essential: {essential}/month, 5 jobs and 100 analyses per month.',
     planProfessional: 'Professional: {professional}/month, 15 jobs, 300 analyses and interview scripts.',
     planFounder: 'Founding clients pay half for the first 3 months.',
+    payMethods: 'Pay without a card: Pix (Brazil), PayPal (USD/EUR) or USDT by arrangement. Pick a plan, pay, and let us know: we confirm and activate your access.',
+    paypalTo: 'PayPal: {email}',
+    payBtn: 'Pay {plan} with PayPal — {price}',
+    planNames: { single: 'GeneratorJob One-off', essential: 'GeneratorJob Essential (monthly)', professional: 'GeneratorJob Professional (monthly)' },
+    planShort: { single: 'One-off', essential: 'Essential', professional: 'Professional' },
     whatsappCta: 'See plans on WhatsApp',
     linkedinCta: 'Contact via LinkedIn',
   },
@@ -77,6 +92,11 @@ const STR: Record<Lang, Str> = {
     planEssential: 'Esencial: {essential}/mes, 5 vacantes y 100 análisis por mes.',
     planProfessional: 'Profesional: {professional}/mes, 15 vacantes, 300 análisis y guiones de entrevista.',
     planFounder: 'El cliente fundador paga la mitad durante los 3 primeros meses.',
+    payMethods: 'Pago sin tarjeta: Pix (Brasil), PayPal (dólares/euros) o USDT a acordar. Elige el plan, paga y avísanos: confirmamos y activamos tu acceso.',
+    paypalTo: 'PayPal: {email}',
+    payBtn: 'Pagar {plan} con PayPal — {price}',
+    planNames: { single: 'GeneratorJob Puntual', essential: 'GeneratorJob Esencial (mensual)', professional: 'GeneratorJob Profesional (mensual)' },
+    planShort: { single: 'Puntual', essential: 'Esencial', professional: 'Profesional' },
     whatsappCta: 'Conocer planes en WhatsApp',
     linkedinCta: 'Contacto por LinkedIn',
   },
@@ -124,6 +144,30 @@ const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
         <p>{fill(s.planProfessional)}</p>
         <p>{s.planFounder}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{billingNote(lang, currency)}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{s.payMethods}</p>
+        {currency !== 'BRL' && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {(['single', 'essential', 'professional'] as const).map((plan) => (
+              <a
+                key={plan}
+                href={paypalUrl(s.planNames[plan], prices[plan], currency)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-2 rounded-lg bg-[#0070ba] hover:bg-[#005ea6] text-white text-[11px] font-black uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+              >
+                <i className="fab fa-paypal"></i>
+                <span>
+                  {s.payBtn
+                    .replace('{plan}', s.planShort[plan])
+                    .replace('{price}', formatPrice(prices[plan], currency, lang))}
+                </span>
+              </a>
+            ))}
+          </div>
+        )}
+        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
+          {s.paypalTo.replace('{email}', PAYPAL_EMAIL)}
+        </p>
       </div>
 
       <div className="flex flex-wrap gap-3 pt-1">

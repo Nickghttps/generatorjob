@@ -39,6 +39,13 @@
   .featured{border:2px solid var(--purple);position:relative}
   .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;font-size:.78rem;font-weight:700;padding:3px 14px;border-radius:999px;white-space:nowrap}
   .note{text-align:center;color:var(--muted);margin-top:26px;font-size:.95rem}
+  .pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:8px}
+  .pay-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .pay-card h3{margin-bottom:6px}
+  .pay-card p{color:var(--muted);font-size:.95rem}
+  .pay-email{font-weight:700;color:var(--ink);word-break:break-all}
+  .try-link{display:block;margin-top:10px;font-size:.9rem;color:var(--muted)}
+  .flow{text-align:center;color:var(--muted);max-width:720px;margin:22px auto 0;font-size:.97rem}
   .cta{text-align:center;background:var(--ink);color:#fff;border-radius:18px;padding:52px 24px;margin-bottom:64px}
   .cta p{color:#cbd5e1;margin:10px auto 26px;max-width:520px}
   footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.9rem;text-align:center}
@@ -106,24 +113,45 @@
         <h3 data-i18n="planSingleName">Avulso</h3>
         <div class="price"><span data-price="single">R$ 29</span> <small data-i18n="perJob">/ vaga</small></div>
         <ul><li data-i18n="single1">1 vaga completa</li><li data-i18n="single2">Até 30 análises de currículo</li><li data-i18n="single3">Link de candidatura próprio</li><li data-i18n="single4">Ideal para uma contratação pontual</li></ul>
-        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
+        <a class="btn" data-pay-btn="single" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
+        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card featured">
         <span class="tag" data-i18n="tagMostChosen">Mais escolhido</span>
         <h3 data-i18n="planEssentialName">Essencial</h3>
         <div class="price"><span data-price="essential">R$ 49</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="ess1">5 vagas por mês</li><li data-i18n="ess2">100 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="ess4">Ranking com justificativa</li></ul>
-        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
+        <a class="btn" data-pay-btn="essential" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
+        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card">
         <h3 data-i18n="planProName">Profissional</h3>
         <div class="price"><span data-price="professional">R$ 99</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="pro1">15 vagas por mês</li><li data-i18n="pro2">300 análises de currículo</li><li data-i18n="pro3">Roteiros de entrevista com IA</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li></ul>
-        <a class="btn" href="/app" data-i18n="tryFirst">Testar antes</a>
+        <a class="btn" data-pay-btn="professional" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
+        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
     </div>
     <p class="note" data-i18n-html="founderNote">Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.</p>
-    <p class="note" id="billingNote">Cobrança inicial manual, via Pix. Sem checkout automático por enquanto.</p>
+    <p class="note" id="billingNote">Cobrança manual: Pix no Brasil, PayPal para dólar/euro e USDT a combinar. Sem checkout automático e sem cartão.</p>
+
+    <h2 style="margin-top:56px" data-i18n="payTitle">Formas de pagamento</h2>
+    <p class="sub" data-i18n="paySub">Sem cartão de crédito. Você escolhe o plano, paga do jeito que preferir e a gente confirma e libera o acesso.</p>
+    <div class="pay-grid">
+      <div class="pay-card">
+        <h3>Pix <small data-i18n="payPixTag">(Brasil)</small></h3>
+        <p data-i18n="payPixText">Para planos em real. Fale com a gente pelo WhatsApp ou e-mail e enviamos a chave Pix do valor do plano escolhido.</p>
+      </div>
+      <div class="pay-card">
+        <h3>PayPal <small data-i18n="payPaypalTag">(internacional)</small></h3>
+        <p><span data-i18n="payPaypalText">Para planos em dólar ou euro, use o botão do plano ou envie para o nosso PayPal:</span><br><span class="pay-email">nicolas.g.contato@gmail.com</span></p>
+      </div>
+      <div class="pay-card">
+        <h3>USDT <small data-i18n="payUsdtTag">(cripto, a combinar)</small></h3>
+        <p data-i18n="payUsdtText">Aceitamos USDT combinando antes pelo contato: confirmamos rede e endereço na conversa, sem endereço público.</p>
+      </div>
+    </div>
+    <p class="flow" data-i18n="payFlow">Como funciona: 1) escolha o plano; 2) pague por Pix, PayPal ou USDT; 3) avise a gente pelo WhatsApp ou e-mail; 4) confirmamos o pagamento e liberamos seu acesso. Cobrança manual, sem checkout automático e sem cartão.</p>
   </section>
 
   <div class="cta">
@@ -148,24 +176,24 @@
   };
   var BILLING = {
     "pt-BR": {
-      BRL: "Cobrança inicial manual, via Pix. Sem checkout automático por enquanto.",
-      USD: "Cobrança inicial manual: para valores em dólar, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto.",
-      EUR: "Cobrança inicial manual: para valores em euro, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto."
+      BRL: "Cobrança manual: Pix no Brasil, PayPal para dólar/euro e USDT a combinar. Sem checkout automático e sem cartão.",
+      USD: "Cobrança manual: pague em dólar pelo PayPal (botão do plano) ou USDT a combinar. Sem checkout automático e sem cartão.",
+      EUR: "Cobrança manual: pague em euro pelo PayPal (botão do plano) ou USDT a combinar. Sem checkout automático e sem cartão."
     },
     "pt-PT": {
-      BRL: "Cobrança inicial manual, via Pix (Brasil). Sem checkout automático por enquanto.",
-      USD: "Cobrança inicial manual: para valores em dólares, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto.",
-      EUR: "Cobrança inicial manual: para valores em euros, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto."
+      BRL: "Cobrança manual: Pix no Brasil, PayPal para dólares/euros e USDT a combinar. Sem checkout automático e sem cartão.",
+      USD: "Cobrança manual: pague em dólares pelo PayPal (botão do plano) ou USDT a combinar. Sem checkout automático e sem cartão.",
+      EUR: "Cobrança manual: pague em euros pelo PayPal (botão do plano) ou USDT a combinar. Sem checkout automático e sem cartão."
     },
     "en": {
-      BRL: "Billing starts manually, via Pix (Brazil). No automatic checkout for now.",
-      USD: "Billing starts manually: for prices in US dollars, payment is arranged directly with us. No automatic checkout for now.",
-      EUR: "Billing starts manually: for prices in euros, payment is arranged directly with us. No automatic checkout for now."
+      BRL: "Manual billing: Pix in Brazil, PayPal for USD/EUR, and USDT by arrangement. No automatic checkout, no card.",
+      USD: "Manual billing: pay in US dollars with PayPal (plan button) or USDT by arrangement. No automatic checkout, no card.",
+      EUR: "Manual billing: pay in euros with PayPal (plan button) or USDT by arrangement. No automatic checkout, no card."
     },
     "es": {
-      BRL: "La facturación inicial es manual, mediante Pix (Brasil). Sin pago automático por ahora.",
-      USD: "La facturación inicial es manual: para precios en dólares, el pago se acuerda directamente con nosotros. Sin pago automático por ahora.",
-      EUR: "La facturación inicial es manual: para precios en euros, el pago se acuerda directamente con nosotros. Sin pago automático por ahora."
+      BRL: "Facturación manual: Pix en Brasil, PayPal para USD/EUR y USDT a acordar. Sin pago automático y sin tarjeta.",
+      USD: "Facturación manual: paga en dólares con PayPal (botón del plan) o USDT a acordar. Sin pago automático y sin tarjeta.",
+      EUR: "Facturación manual: paga en euros con PayPal (botón del plan) o USDT a acordar. Sin pago automático y sin tarjeta."
     }
   };
   var currentLang = "pt-BR";
@@ -220,6 +248,17 @@
       founderNote: "Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.",
       ctaTitle: "Pronto para contratar sem perder horas lendo currículo?",
       ctaText: "Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.",
+      payTitle: "Formas de pagamento",
+      paySub: "Sem cartão de crédito. Você escolhe o plano, paga do jeito que preferir e a gente confirma e libera o acesso.",
+      payPixTag: "(Brasil)",
+      payPixText: "Para planos em real. Fale com a gente pelo WhatsApp ou e-mail e enviamos a chave Pix do valor do plano escolhido.",
+      payPaypalTag: "(internacional)",
+      payPaypalText: "Para planos em dólar ou euro, use o botão do plano ou envie para o nosso PayPal:",
+      payUsdtTag: "(cripto, a combinar)",
+      payUsdtText: "Aceitamos USDT combinando antes pelo contato: confirmamos rede e endereço na conversa, sem endereço público.",
+      payFlow: "Como funciona: 1) escolha o plano; 2) pague por Pix, PayPal ou USDT; 3) avise a gente pelo WhatsApp ou e-mail; 4) confirmamos o pagamento e liberamos seu acesso. Cobrança manual, sem checkout automático e sem cartão.",
+      payBtnPix: "Assinar via Pix",
+      payBtnPaypal: "Pagar com PayPal",
       footer: "GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são usados apenas para análise da vaga."
     },
     "pt-PT": {
@@ -270,6 +309,17 @@
       founderNote: "O cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um testemunho sobre a experiência.",
       ctaTitle: "Pronto para contratar sem perder horas a ler currículos?",
       ctaText: "Faça o teste gratuito agora e veja a primeira vaga pronta em menos de um minuto.",
+      payTitle: "Formas de pagamento",
+      paySub: "Sem cartão de crédito. Escolha o plano, pague da forma que preferir e nós confirmamos e libertamos o acesso.",
+      payPixTag: "(Brasil)",
+      payPixText: "Para planos em reais. Fale connosco pelo WhatsApp ou e-mail e enviamos a chave Pix do valor do plano escolhido.",
+      payPaypalTag: "(internacional)",
+      payPaypalText: "Para planos em dólares ou euros, use o botão do plano ou envie para o nosso PayPal:",
+      payUsdtTag: "(cripto, a combinar)",
+      payUsdtText: "Aceitamos USDT combinando antes pelo contacto: confirmamos a rede e o endereço na conversa, sem endereço público.",
+      payFlow: "Como funciona: 1) escolha o plano; 2) pague por Pix, PayPal ou USDT; 3) avise-nos pelo WhatsApp ou e-mail; 4) confirmamos o pagamento e libertamos o seu acesso. Cobrança manual, sem checkout automático e sem cartão.",
+      payBtnPix: "Assinar via Pix",
+      payBtnPaypal: "Pagar com PayPal",
       footer: "GeneratorJob — recrutamento prático para pequenas empresas. Os dados dos candidatos são utilizados apenas para a análise da vaga."
     },
     "en": {
@@ -320,6 +370,17 @@
       founderNote: "Founding customers pay <strong>half price for the first 3 months</strong> in exchange for a testimonial about their experience.",
       ctaTitle: "Ready to hire without spending hours reading résumés?",
       ctaText: "Start your free trial now and see your first job post ready in under a minute.",
+      payTitle: "Payment methods",
+      paySub: "No credit card. Pick a plan, pay the way you prefer, and we confirm and activate your access.",
+      payPixTag: "(Brazil)",
+      payPixText: "For plans in Brazilian reais. Message us on WhatsApp or email and we will send the Pix key for your chosen plan.",
+      payPaypalTag: "(international)",
+      payPaypalText: "For plans in US dollars or euros, use the plan button or send it to our PayPal:",
+      payUsdtTag: "(crypto, by arrangement)",
+      payUsdtText: "We accept USDT arranged beforehand by contact: we confirm the network and address in the conversation, with no public address.",
+      payFlow: "How it works: 1) pick a plan; 2) pay by Pix, PayPal or USDT; 3) let us know on WhatsApp or email; 4) we confirm payment and activate your access. Manual billing, no automatic checkout and no card.",
+      payBtnPix: "Subscribe via Pix",
+      payBtnPaypal: "Pay with PayPal",
       footer: "GeneratorJob — practical hiring for small businesses. Candidate data is used only to analyze applications for the job."
     },
     "es": {
@@ -370,6 +431,17 @@
       founderNote: "El cliente fundador paga <strong>la mitad del precio durante los 3 primeros meses</strong> a cambio de un testimonio sobre su experiencia.",
       ctaTitle: "¿Listo para contratar sin perder horas leyendo currículums?",
       ctaText: "Haz la prueba gratuita ahora y ve tu primera vacante lista en menos de un minuto.",
+      payTitle: "Formas de pago",
+      paySub: "Sin tarjeta de crédito. Elige el plan, paga como prefieras y nosotros confirmamos y activamos tu acceso.",
+      payPixTag: "(Brasil)",
+      payPixText: "Para planes en reales. Escríbenos por WhatsApp o correo y te enviamos la clave Pix del plan elegido.",
+      payPaypalTag: "(internacional)",
+      payPaypalText: "Para planes en dólares o euros, usa el botón del plan o envíalo a nuestro PayPal:",
+      payUsdtTag: "(cripto, a acordar)",
+      payUsdtText: "Aceptamos USDT acordándolo antes por contacto: confirmamos la red y la dirección en la conversación, sin dirección pública.",
+      payFlow: "Cómo funciona: 1) elige el plan; 2) paga por Pix, PayPal o USDT; 3) avísanos por WhatsApp o correo; 4) confirmamos el pago y activamos tu acceso. Facturación manual, sin pago automático y sin tarjeta.",
+      payBtnPix: "Contratar vía Pix",
+      payBtnPaypal: "Pagar con PayPal",
       footer: "GeneratorJob: contratación práctica para pequeñas empresas. Los datos de los candidatos se utilizan únicamente para analizar la vacante."
     }
   };
@@ -424,6 +496,36 @@
     return lang === "en" ? "€" + amount : amount + " €";
   }
 
+  var PAYPAL_EMAIL = "nicolas.g.contato@gmail.com";
+  var WHATSAPP_URL = "https://wa.me/5532991404161";
+  var PLAN_NAMES = {
+    "pt-BR": { single: "GeneratorJob Avulso", essential: "GeneratorJob Essencial (mensal)", professional: "GeneratorJob Profissional (mensal)" },
+    "pt-PT": { single: "GeneratorJob Pontual", essential: "GeneratorJob Essencial (mensal)", professional: "GeneratorJob Profissional (mensal)" },
+    "en": { single: "GeneratorJob One-off", essential: "GeneratorJob Essential (monthly)", professional: "GeneratorJob Professional (monthly)" },
+    "es": { single: "GeneratorJob Puntual", essential: "GeneratorJob Esencial (mensual)", professional: "GeneratorJob Profesional (mensual)" }
+  };
+  function paypalUrl(plan, currency) {
+    return "https://www.paypal.com/cgi-bin/webscr?cmd=_xclick"
+      + "&business=" + encodeURIComponent(PAYPAL_EMAIL)
+      + "&item_name=" + encodeURIComponent(PLAN_NAMES[currentLang][plan])
+      + "&amount=" + PRICES[currency][plan]
+      + "&currency_code=" + currency
+      + "&no_shipping=1";
+  }
+  function updatePayButtons() {
+    var btns = document.querySelectorAll("[data-pay-btn]");
+    for (var i = 0; i < btns.length; i++) {
+      var plan = btns[i].getAttribute("data-pay-btn");
+      if (currentCurrency === "BRL") {
+        btns[i].href = WHATSAPP_URL;
+        btns[i].textContent = I18N[currentLang].payBtnPix + " — " + formatPrice(PRICES.BRL[plan], "BRL", currentLang);
+      } else {
+        btns[i].href = paypalUrl(plan, currentCurrency);
+        btns[i].textContent = I18N[currentLang].payBtnPaypal + " — " + formatPrice(PRICES[currentCurrency][plan], currentCurrency, currentLang);
+      }
+    }
+  }
+
   function applyCurrency(currency, persist) {
     if (CURRENCIES.indexOf(currency) === -1) currency = "BRL";
     currentCurrency = currency;
@@ -436,6 +538,7 @@
     }
     var note = document.getElementById("billingNote");
     if (note) note.textContent = BILLING[currentLang][currency];
+    updatePayButtons();
     var select = document.getElementById("currencySelect");
     if (select) {
       select.value = currency;

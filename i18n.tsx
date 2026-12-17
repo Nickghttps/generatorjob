@@ -50,27 +50,42 @@ export function formatPrice(amount: number, currency: Currency, lang: Lang): str
 export function billingNote(lang: Lang, currency: Currency): string {
   const notes: Record<Lang, Record<Currency, string>> = {
     'pt-BR': {
-      BRL: 'Cobrança inicial manual, via Pix. Sem checkout automático por enquanto.',
-      USD: 'Cobrança inicial manual: para valores em dólar, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto.',
-      EUR: 'Cobrança inicial manual: para valores em euro, o pagamento é combinado diretamente conosco. Sem checkout automático por enquanto.',
+      BRL: 'Cobrança manual: Pix no Brasil, PayPal para dólar/euro e USDT a combinar. Sem checkout automático e sem cartão.',
+      USD: 'Cobrança manual: pague em dólar pelo PayPal (botões abaixo) ou USDT a combinar. Sem checkout automático e sem cartão.',
+      EUR: 'Cobrança manual: pague em euro pelo PayPal (botões abaixo) ou USDT a combinar. Sem checkout automático e sem cartão.',
     },
     'pt-PT': {
-      BRL: 'Cobrança inicial manual, via Pix (Brasil). Sem checkout automático por enquanto.',
-      USD: 'Cobrança inicial manual: para valores em dólares, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto.',
-      EUR: 'Cobrança inicial manual: para valores em euros, o pagamento é combinado diretamente connosco. Sem checkout automático por enquanto.',
+      BRL: 'Cobrança manual: Pix no Brasil, PayPal para dólares/euros e USDT a combinar. Sem checkout automático e sem cartão.',
+      USD: 'Cobrança manual: pague em dólares pelo PayPal (botões abaixo) ou USDT a combinar. Sem checkout automático e sem cartão.',
+      EUR: 'Cobrança manual: pague em euros pelo PayPal (botões abaixo) ou USDT a combinar. Sem checkout automático e sem cartão.',
     },
     en: {
-      BRL: 'Billing starts manually, via Pix (Brazil). No automatic checkout for now.',
-      USD: 'Billing starts manually: for prices in US dollars, payment is arranged directly with us. No automatic checkout for now.',
-      EUR: 'Billing starts manually: for prices in euros, payment is arranged directly with us. No automatic checkout for now.',
+      BRL: 'Manual billing: Pix in Brazil, PayPal for USD/EUR, and USDT by arrangement. No automatic checkout, no card.',
+      USD: 'Manual billing: pay in US dollars with PayPal (buttons below) or USDT by arrangement. No automatic checkout, no card.',
+      EUR: 'Manual billing: pay in euros with PayPal (buttons below) or USDT by arrangement. No automatic checkout, no card.',
     },
     es: {
-      BRL: 'La facturación inicial es manual, mediante Pix (Brasil). Sin pago automático por ahora.',
-      USD: 'La facturación inicial es manual: para precios en dólares, el pago se acuerda directamente con nosotros. Sin pago automático por ahora.',
-      EUR: 'La facturación inicial es manual: para precios en euros, el pago se acuerda directamente con nosotros. Sin pago automático por ahora.',
+      BRL: 'Facturación manual: Pix en Brasil, PayPal para USD/EUR y USDT a acordar. Sin pago automático y sin tarjeta.',
+      USD: 'Facturación manual: paga en dólares con PayPal (botones abajo) o USDT a acordar. Sin pago automático y sin tarjeta.',
+      EUR: 'Facturación manual: paga en euros con PayPal (botones abajo) o USDT a acordar. Sin pago automático y sin tarjeta.',
     },
   };
   return notes[lang][currency];
+}
+
+/** E-mail PayPal comercial autorizado para divulgação. */
+export const PAYPAL_EMAIL = 'nicolas.g.contato@gmail.com';
+
+/** Link padrão do PayPal (Buy Now) com valor e moeda do plano. */
+export function paypalUrl(planName: string, amount: number, currency: Currency): string {
+  return (
+    'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick' +
+    `&business=${encodeURIComponent(PAYPAL_EMAIL)}` +
+    `&item_name=${encodeURIComponent(planName)}` +
+    `&amount=${amount}` +
+    `&currency_code=${currency}` +
+    '&no_shipping=1'
+  );
 }
 
 export function detectLang(): Lang {
