@@ -15,13 +15,33 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
+export interface CompanyProfile {
+  logoUrl?: string;
+  sector?: string;
+  city?: string;
+  country?: string;
+  website?: string;
+  whatsapp?: string;
+  description?: string;
+  brandColor?: string;
+}
+
 export interface Company {
   id: string;
   email: string;
   companyName: string;
   passwordHash: string;
   createdAt: number;
+  profile?: CompanyProfile;
 }
+
+export const emptyProfile = (): CompanyProfile => ({});
+
+const rowToCompany = (r: any): Company => ({
+  id: r.id, email: r.email, companyName: r.company_name,
+  passwordHash: r.password_hash, createdAt: Number(r.created_at),
+  profile: (r.profile && typeof r.profile === 'object') ? r.profile : {},
+});
 
 export interface HistoryItem {
   id: string;
@@ -56,10 +76,12 @@ async function getPool() {
         id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL,
         company_name TEXT NOT NULL, password_hash TEXT NOT NULL,
         created_at BIGINT NOT NULL)`);
+      await pool.query(`ALTER TABLE gj_companies ADD COLUMN IF NOT EXISTS profile JSONB NOT NULL DEFAULT '{}'::jsonb`);
       await pool.query(`CREATE TABLE IF NOT EXISTS gj_history (
         id TEXT PRIMARY KEY, company_id TEXT NOT NULL REFERENCES gj_companies(id),
         kind TEXT NOT NULL, title TEXT NOT NULL, payload JSONB NOT NULL,
         created_at BIGINT NOT NULL)`);
+      await pool.query(`ALTER TABLE gj_companies ADD COLUMN IF NOT EXISTS profile JSONB NOT NULL DEFAULT '{}'::jsonb`);
       await pool.query(`CREATE INDEX IF NOT EXISTS gj_history_company_idx
         ON gj_history (company_id, created_at DESC)`);
     })();
@@ -136,10 +158,10 @@ export async function findCompanyByEmail(email: string): Promise<Company | null>
     const db = await getPool();
     const { rows } = await db.query('SELECT * FROM gj_companies WHERE email = $1', [normalized]);
     if (!rows.length) return null;
-    const r = rows[0];
-    return { id: r.id, email: r.email, companyName: r.company_name, passwordHash: r.password_hash, createdAt: Number(r.created_at) };
+    return rowToCompany(rows[0]);
   }
-  return loadFile().companies.find((c) => c.email === normalized) || null;
+  const found = loadFile().companies.find((c) => c.email === normalized) || null;
+  return found ? { ...found, profile: found.profile || {} } : null;
 }
 
 export async function findCompanyById(id: string): Promise<Company | null> {
@@ -147,25 +169,26 @@ export async function findCompanyById(id: string): Promise<Company | null> {
     const db = await getPool();
     const { rows } = await db.query('SELECT * FROM gj_companies WHERE id = $1', [id]);
     if (!rows.length) return null;
-    const r = rows[0];
-    return { id: r.id, email: r.email, companyName: r.company_name, passwordHash: r.password_hash, createdAt: Number(r.created_at) };
+    return rowToCompany(rows[0]);
   }
-  return loadFile().companies.find((c) => c.id === id) || null;
+  const found = loadFile().companies.find((c) => c.id === id) || null;
+  return found ? { ...found, profile: found.profile || {} } : null;
 }
 
-export async function createCompany(email: string, companyName: string, password: string): Promise<Company> {
+export async function createCompany(email: string, companyName: string, password: string, profile: CompanyProfile = {}): Promise<Company> {
   const company: Company = {
     id: crypto.randomUUID(),
     email: email.trim().toLowerCase(),
     companyName: companyName.trim().slice(0, 120),
     passwordHash: hashPassword(password),
     createdAt: Date.now(),
+    profile,
   };
   if (usePg) {
     const db = await getPool();
     await db.query(
-      'INSERT INTO gj_companies (id, email, company_name, password_hash, created_at) VALUES ($1,$2,$3,$4,$5)',
-      [company.id, company.email, company.companyName, company.passwordHash, company.createdAt]
+      'INSERT INTO gj_companies (id, email, company_name, password_hash, created_at, profile) VALUES ($1,$2,$3,$4,$5,$6)',
+      [company.id, company.email, company.companyName, company.passwordHash, company.createdAt, JSON.stringify(company.profile || {})]
     );
   } else {
     const store = loadFile();
@@ -199,6 +222,26 @@ export async function findOrCreateCompanyByGoogleEmail(
     if (winner) return winner;
     throw err;
   }
+}
+
+export async function updateCompanyProfile(
+  id: string, companyName: string, profile: CompanyProfile
+): Promise<Company | null> {
+  if (usePg) {
+    const db = await getPool();
+    const { rows } = await db.query(
+      'UPDATE gj_companies SET company_name = $2, profile = $3 WHERE id = $1 RETURNING *',
+      [id, companyName, JSON.stringify(profile || {})]
+    );
+    return rows.length ? rowToCompany(rows[0]) : null;
+  }
+  const store = loadFile();
+  const found = store.companies.find((c) => c.id === id);
+  if (!found) return null;
+  found.companyName = companyName;
+  found.profile = profile || {};
+  saveFile();
+  return { ...found, profile: found.profile };
 }
 
 export async function addHistory(companyId: string, kind: 'job' | 'analysis', title: string, payload: any): Promise<void> {

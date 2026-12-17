@@ -559,10 +559,10 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           <div className="w-full md:w-2/3">
              <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">{s.manualEntry}</label>
              <div className="relative group">
-               <i className="fas fa-user-plus absolute left-6 top-1/2 -translate-y-1/2 text-orange-500 group-focus-within:text-purple-500 transition-colors"></i>
+               <i className="fas fa-user-plus absolute left-6 top-1/2 -translate-y-1/2 text-orange-500 group-focus-within:text-orange-600 transition-colors"></i>
                <input 
                   type="text"
-                  className="w-full px-16 py-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none text-2xl font-black transition-all"
+                  className="w-full px-16 py-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-600/10 focus:border-orange-600 outline-none text-2xl font-black transition-all"
                   placeholder={s.candidateNamePh}
                   value={candidateName}
                   onChange={e => setCandidateName(e.target.value)}
@@ -600,7 +600,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
             onChange={e => setJobText(e.target.value)}
           />
           <textarea
-            className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-purple-500/10 outline-none resize-none text-sm font-medium"
+            className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-600/10 outline-none resize-none text-sm font-medium"
             placeholder={s.resumePh}
             value={resumeText}
             onChange={e => setResumeText(e.target.value)}
@@ -608,7 +608,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
         </div>
 
         <div className="mt-8 flex items-center justify-center gap-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 max-w-xl mx-auto text-center">
-          <i className="fas fa-shield-halved text-purple-500 shrink-0"></i>
+          <i className="fas fa-shield-halved text-orange-600 shrink-0"></i>
           <span>{s.privacy}</span>
         </div>
 
@@ -667,7 +667,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               {onInterviewClick && (
                 <button
                   onClick={() => onInterviewClick(buildInterviewPrefill(result, s))}
-                  className="px-6 py-4 bg-purple-600 hover:bg-purple-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2.5 shadow-lg shadow-purple-500/20"
+                  className="px-6 py-4 bg-orange-600 hover:bg-orange-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2.5 shadow-lg shadow-orange-600/20"
                 >
                   <i className="fas fa-comments"></i> {s.prepareInterview}
                 </button>
@@ -677,7 +677,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
           {result.recommendation && (
             <div className="bg-slate-50 dark:bg-slate-950/70 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-              <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
+              <h4 className="text-[10px] font-black text-orange-600 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
               <p className="text-slate-700 dark:text-slate-300 font-medium leading-relaxed">{result.recommendation}</p>
             </div>
           )}
@@ -721,7 +721,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           </div>
 
           <div className="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-3xl p-8">
-            <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.25em] mb-6 flex items-center gap-2">
+            <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.25em] mb-6 flex items-center gap-2">
               <i className="fas fa-quote-left"></i> {s.evidence}
             </h4>
             {result.evidenceExcerpts?.length ? (
@@ -729,7 +729,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                 {result.evidenceExcerpts.map((excerpt, idx) => (
                   <blockquote
                     key={idx}
-                    className="pl-4 border-l-4 border-purple-500 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-2xl"
+                    className="pl-4 border-l-4 border-orange-600 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-2xl"
                   >
                     "{excerpt}"
                   </blockquote>
@@ -845,7 +845,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                         <span>{s.publicLink}</span>
                       </span>
                     ) : c.source === 'Gmail' ? <i className="fab fa-google text-red-500 text-xl" title="Gmail"></i> : 
-                     c.source === 'Drive' ? <i className="fas fa-cloud text-purple-500 text-xl" title="Google Drive"></i> : 
+                     c.source === 'Drive' ? <i className="fas fa-cloud text-orange-600 text-xl" title="Google Drive"></i> : 
                      c.source === 'LinkedIn' ? <i className="fab fa-linkedin text-blue-500 text-xl" title="LinkedIn"></i> :
                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-400" title={s.manual}>
                        <i className="fas fa-keyboard text-slate-500"></i>
@@ -905,7 +905,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                           }}
                           title={s.interviewTitle}
                           aria-label={s.interviewFor(c.candidateName)}
-                          className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-purple-600 text-slate-300 hover:text-white transition-all flex items-center gap-1.5 text-[11px] font-bold"
+                          className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-orange-600 text-slate-300 hover:text-white transition-all flex items-center gap-1.5 text-[11px] font-bold"
                         >
                           <i className="fas fa-comments"></i>
                           <span>{s.interview}</span>
@@ -956,7 +956,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                       <span><i className="fas fa-address-book text-orange-500 mr-1.5"></i>{selectedCandidate.contact}</span>
                     )}
                     {selectedCandidate.fileName && (
-                      <span><i className="fas fa-file text-purple-500 mr-1.5"></i>{selectedCandidate.fileName}</span>
+                      <span><i className="fas fa-file text-orange-600 mr-1.5"></i>{selectedCandidate.fileName}</span>
                     )}
                   </p>
                 )}
@@ -1002,7 +1002,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
               {selectedCandidate.recommendation && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
+                  <h4 className="text-[10px] font-black text-orange-600 uppercase tracking-[0.3em] mb-2">{s.overallAssessment}</h4>
                   <p className="text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
                     {selectedCandidate.recommendation}
                   </p>
@@ -1048,7 +1048,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-                <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                   <i className="fas fa-quote-left"></i> {s.evidence}
                 </h4>
                 {selectedCandidate.evidenceExcerpts?.length ? (
@@ -1056,7 +1056,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                     {selectedCandidate.evidenceExcerpts.map((excerpt, idx) => (
                       <blockquote
                         key={idx}
-                        className="pl-4 border-l-4 border-purple-500 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-xl"
+                        className="pl-4 border-l-4 border-orange-600 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-xl"
                       >
                         "{excerpt}"
                       </blockquote>
@@ -1092,7 +1092,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                     setSelectedCandidate(null);
                     onInterviewClick(prefill);
                   }}
-                  className="px-8 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-purple-500/20"
+                  className="px-8 py-3 bg-orange-600 hover:bg-orange-600 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2 shadow-lg shadow-orange-600/20"
                 >
                   <i className="fas fa-comments"></i> {s.prepareInterview}
                 </button>

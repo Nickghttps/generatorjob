@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Lang, pick, useLang } from '../i18n';
 
-interface Company { id: string; email: string; companyName: string }
+interface CompanyProfile { logoUrl?: string; sector?: string; city?: string; country?: string; website?: string; whatsapp?: string; description?: string; brandColor?: string }
+interface Company { id: string; email: string; companyName: string; profile?: CompanyProfile }
 interface HistoryItem { id: string; kind: 'job' | 'analysis'; title: string; createdAt: number; payload: any }
 
 const ptBR = {
@@ -24,6 +25,23 @@ const ptBR = {
   loading: 'Carregando...',
   emptyHistory: 'Nada salvo ainda. Gere uma vaga ou analise um currículo logado e aparece aqui.',
   signOut: 'Sair',
+  profileTitle: 'Perfil da empresa',
+  profileHint: 'Personalize como sua empresa aparece para os candidatos na página de candidatura.',
+  editProfile: 'Editar perfil da empresa',
+  logoLabel: 'Logo (imagem até 300 KB ou URL https)',
+  logoUrlPh: 'URL da logo (https://...)',
+  removeLogo: 'Remover logo',
+  sectorPh: 'Setor (ex.: restaurante, loja, clínica)',
+  cityPh: 'Cidade',
+  countryPh: 'País',
+  websitePh: 'Site (https://...)',
+  whatsappPh: 'WhatsApp de contato (com DDD)',
+  descriptionPh: 'Descrição curta da empresa (até 500 caracteres)',
+  brandColorLabel: 'Cor principal da marca',
+  saveProfile: 'Salvar perfil',
+  profileSaved: 'Perfil salvo!',
+  logoTooLarge: 'A logo precisa ter no máximo 300 KB e ser PNG, JPG ou WebP.',
+  optionalProfile: 'Personalizar perfil (opcional)',
   genericError: 'Não foi possível continuar.',
   authErrors: {
     google_nao_configurado: 'Login com Google ainda não está ativado. Use e-mail e senha.',
@@ -54,6 +72,23 @@ const STR: Record<Lang, Strings> = {
     loading: 'A carregar...',
     emptyHistory: 'Ainda não há nada guardado. Gere uma vaga ou analise um currículo com a sessão iniciada e aparecerá aqui.',
     signOut: 'Terminar sessão',
+    profileTitle: 'Perfil da empresa',
+    profileHint: 'Personalize como a sua empresa aparece para os candidatos na página de candidatura.',
+    editProfile: 'Editar perfil da empresa',
+    logoLabel: 'Logótipo (imagem até 300 KB ou URL https)',
+    logoUrlPh: 'URL do logótipo (https://...)',
+    removeLogo: 'Remover logótipo',
+    sectorPh: 'Setor (ex.: restaurante, loja, clínica)',
+    cityPh: 'Cidade',
+    countryPh: 'País',
+    websitePh: 'Site (https://...)',
+    whatsappPh: 'WhatsApp de contacto',
+    descriptionPh: 'Descrição curta da empresa (até 500 caracteres)',
+    brandColorLabel: 'Cor principal da marca',
+    saveProfile: 'Guardar perfil',
+    profileSaved: 'Perfil guardado!',
+    logoTooLarge: 'O logótipo precisa de ter no máximo 300 KB e ser PNG, JPG ou WebP.',
+    optionalProfile: 'Personalizar perfil (opcional)',
     genericError: 'Não foi possível continuar.',
     authErrors: {
       google_nao_configurado: 'O início de sessão com o Google ainda não está ativado. Utilize e-mail e palavra-passe.',
@@ -81,6 +116,23 @@ const STR: Record<Lang, Strings> = {
     loading: 'Loading...',
     emptyHistory: 'Nothing saved yet. Generate a job or analyze a résumé while signed in and it will show up here.',
     signOut: 'Sign out',
+    profileTitle: 'Company profile',
+    profileHint: 'Customize how your company appears to candidates on the application page.',
+    editProfile: 'Edit company profile',
+    logoLabel: 'Logo (image up to 300 KB or https URL)',
+    logoUrlPh: 'Logo URL (https://...)',
+    removeLogo: 'Remove logo',
+    sectorPh: 'Sector (e.g. restaurant, store, clinic)',
+    cityPh: 'City',
+    countryPh: 'Country',
+    websitePh: 'Website (https://...)',
+    whatsappPh: 'Contact WhatsApp number',
+    descriptionPh: 'Short company description (up to 500 characters)',
+    brandColorLabel: 'Main brand color',
+    saveProfile: 'Save profile',
+    profileSaved: 'Profile saved!',
+    logoTooLarge: 'The logo must be at most 300 KB and PNG, JPG or WebP.',
+    optionalProfile: 'Customize profile (optional)',
     genericError: 'Could not continue.',
     authErrors: {
       google_nao_configurado: 'Sign-in with Google is not enabled yet. Use email and password.',
@@ -108,6 +160,23 @@ const STR: Record<Lang, Strings> = {
     loading: 'Cargando...',
     emptyHistory: 'Aún no hay nada guardado. Genera una vacante o analiza un currículum con la sesión iniciada y aparecerá aquí.',
     signOut: 'Cerrar sesión',
+    profileTitle: 'Perfil de la empresa',
+    profileHint: 'Personaliza cómo aparece tu empresa para los candidatos en la página de postulación.',
+    editProfile: 'Editar perfil de la empresa',
+    logoLabel: 'Logo (imagen de hasta 300 KB o URL https)',
+    logoUrlPh: 'URL del logo (https://...)',
+    removeLogo: 'Quitar logo',
+    sectorPh: 'Sector (ej.: restaurante, tienda, clínica)',
+    cityPh: 'Ciudad',
+    countryPh: 'País',
+    websitePh: 'Sitio web (https://...)',
+    whatsappPh: 'WhatsApp de contacto',
+    descriptionPh: 'Descripción corta de la empresa (hasta 500 caracteres)',
+    brandColorLabel: 'Color principal de la marca',
+    saveProfile: 'Guardar perfil',
+    profileSaved: '¡Perfil guardado!',
+    logoTooLarge: 'El logo debe tener como máximo 300 KB y ser PNG, JPG o WebP.',
+    optionalProfile: 'Personalizar perfil (opcional)',
     genericError: 'No se pudo continuar.',
     authErrors: {
       google_nao_configurado: 'El inicio de sesión con Google aún no está activado. Usa correo y contraseña.',
@@ -119,7 +188,7 @@ const STR: Record<Lang, Strings> = {
 };
 
 // Login simples da empresa + histórico salvo (só o da própria empresa).
-const AuthBar: React.FC = () => {
+const AuthBar: React.FC<{ fullWidth?: boolean }> = ({ fullWidth }) => {
   const { lang } = useLang();
   const s = pick(STR, lang);
   const [company, setCompany] = useState<Company | null>(null);
@@ -133,6 +202,10 @@ const AuthBar: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<HistoryItem[] | null>(null);
   const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [profile, setProfile] = useState<CompanyProfile>({});
+  const [profileName, setProfileName] = useState('');
+  const [profileMsg, setProfileMsg] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me', { credentials: 'include' })
@@ -158,13 +231,41 @@ const AuthBar: React.FC = () => {
     }
   }, []);
 
+  useEffect(() => {
+    if (company) { setProfile(company.profile || {}); setProfileName(company.companyName); }
+  }, [company]);
+
+  const onLogoFile = (file: File | null) => {
+    if (!file) return;
+    if (file.size > 300 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setError(s.logoTooLarge); return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setProfile((pr) => ({ ...pr, logoUrl: String(reader.result || '') }));
+    reader.readAsDataURL(file);
+  };
+
+  const saveProfile = async () => {
+    setBusy(true); setError(''); setProfileMsg('');
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PUT', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyName: profileName, profile }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || s.genericError);
+      setCompany(data.company); setProfileMsg(s.profileSaved);
+    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+  };
+
   const submit = async () => {
     setBusy(true); setError(''); setAuthErrorCode(null);
     try {
       const res = await fetch(mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, companyName }),
+        body: JSON.stringify({ email, password, companyName, profile: mode === 'register' ? profile : undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || s.genericError);
@@ -183,16 +284,57 @@ const AuthBar: React.FC = () => {
     setHistory(data.items || []);
   };
 
+  const inputClsEarly = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm outline-none focus:border-orange-500';
+  const profileFields = (
+    <div className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 p-3">
+      <p className="text-xs font-black uppercase tracking-widest text-slate-400">{s.profileTitle}</p>
+      <p className="text-[11px] text-slate-500">{s.profileHint}</p>
+      {profile.logoUrl && (
+        <div className="flex items-center gap-3">
+          <img src={profile.logoUrl} alt="" className="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200" />
+          <button type="button" onClick={() => setProfile((pr) => ({ ...pr, logoUrl: '' }))} className="text-xs font-bold text-slate-500 hover:text-red-500">{s.removeLogo}</button>
+        </div>
+      )}
+      <label className="block text-[11px] font-bold text-slate-500">{s.logoLabel}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-1 block w-full text-xs"
+          onChange={(e) => onLogoFile(e.target.files?.[0] || null)} />
+      </label>
+      <input className={inputClsEarly} placeholder={s.logoUrlPh}
+        value={profile.logoUrl && !profile.logoUrl.startsWith('data:') ? profile.logoUrl : ''}
+        onChange={(e) => setProfile((pr) => ({ ...pr, logoUrl: e.target.value }))} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input className={inputClsEarly} placeholder={s.sectorPh} value={profile.sector || ''} onChange={(e) => setProfile((pr) => ({ ...pr, sector: e.target.value }))} />
+        <input className={inputClsEarly} placeholder={s.cityPh} value={profile.city || ''} onChange={(e) => setProfile((pr) => ({ ...pr, city: e.target.value }))} />
+        <input className={inputClsEarly} placeholder={s.countryPh} value={profile.country || ''} onChange={(e) => setProfile((pr) => ({ ...pr, country: e.target.value }))} />
+        <input className={inputClsEarly} placeholder={s.whatsappPh} value={profile.whatsapp || ''} onChange={(e) => setProfile((pr) => ({ ...pr, whatsapp: e.target.value }))} />
+      </div>
+      <input className={inputClsEarly} placeholder={s.websitePh} value={profile.website || ''} onChange={(e) => setProfile((pr) => ({ ...pr, website: e.target.value }))} />
+      <textarea className={inputClsEarly} rows={3} maxLength={500} placeholder={s.descriptionPh} value={profile.description || ''} onChange={(e) => setProfile((pr) => ({ ...pr, description: e.target.value }))} />
+      <label className="flex items-center justify-between gap-3 text-xs font-bold text-slate-500">
+        <span>{s.brandColorLabel}</span>
+        <span className="flex items-center gap-2">
+          <span className="font-mono text-[11px]">{profile.brandColor || '#f97316'}</span>
+          <input type="color" value={profile.brandColor || '#f97316'}
+            onChange={(e) => setProfile((pr) => ({ ...pr, brandColor: e.target.value }))}
+            className="w-10 h-9 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
+        </span>
+      </label>
+    </div>
+  );
+
   const inputCls = 'w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-sm outline-none focus:border-orange-500';
 
   return (
     <div className="relative">
       <button
         onClick={() => { setOpen(!open); if (company && !open) loadHistory(); }}
-        className="h-12 px-4 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all text-xs font-black uppercase tracking-widest flex items-center gap-2"
+        className={`${fullWidth ? 'w-full justify-center' : ''} h-12 px-4 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all text-xs font-black uppercase tracking-widest flex items-center gap-2 min-w-0`}
+        style={company?.profile?.brandColor ? { boxShadow: `inset 0 0 0 2px ${company.profile.brandColor}` } : undefined}
       >
-        <i className="fas fa-building"></i>
-        <span className="hidden sm:inline">{company ? company.companyName : s.signIn}</span>
+        {company?.profile?.logoUrl
+          ? <img src={company.profile.logoUrl} alt="" className="w-7 h-7 rounded-lg object-contain bg-white shrink-0" />
+          : <i className="fas fa-building shrink-0"></i>}
+        <span className={`${fullWidth ? 'inline' : 'hidden sm:inline'} truncate max-w-[160px]`}>{company ? company.companyName : s.signIn}</span>
       </button>
 
       {open && createPortal(
@@ -201,7 +343,7 @@ const AuthBar: React.FC = () => {
           onClick={() => setOpen(false)}
         >
         <div
-          className="relative m-auto w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5"
+          className="relative m-auto w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-5"
           onClick={(e) => e.stopPropagation()}
         >
           <button
@@ -237,7 +379,13 @@ const AuthBar: React.FC = () => {
                 </>
               )}
               {mode === 'register' && (
-                <input className={inputCls} placeholder={s.companyNamePh} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                <>
+                  <input className={inputCls} placeholder={s.companyNamePh} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+                  <button type="button" onClick={() => setShowProfile(!showProfile)} className="w-full text-xs font-bold text-slate-500 hover:text-orange-500">
+                    {showProfile ? '−' : '+'} {s.optionalProfile}
+                  </button>
+                  {showProfile && profileFields}
+                </>
               )}
               <input className={inputCls} placeholder={s.emailPh} type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               <input className={inputCls} placeholder={s.passwordPh} type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -251,8 +399,32 @@ const AuthBar: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="font-black text-sm">{company.companyName}</p>
-              <p className="text-xs text-slate-500">{company.email}</p>
+              <div className="flex items-center gap-3 min-w-0">
+                {company.profile?.logoUrl && <img src={company.profile.logoUrl} alt="" className="w-12 h-12 rounded-xl object-contain bg-white border border-slate-200 shrink-0" />}
+                <div className="min-w-0">
+                  <p className="font-black text-sm truncate">{company.companyName}</p>
+                  <p className="text-xs text-slate-500 truncate">{company.email}</p>
+                  {(company.profile?.sector || company.profile?.city) && (
+                    <p className="text-[11px] text-slate-400 truncate">{[company.profile?.sector, company.profile?.city, company.profile?.country].filter(Boolean).join(' • ')}</p>
+                  )}
+                </div>
+              </div>
+              {company.profile?.description && <p className="text-xs text-slate-500">{company.profile.description}</p>}
+              <button type="button" onClick={() => setShowProfile(!showProfile)} className="w-full rounded-xl border border-slate-300 dark:border-slate-700 font-black py-2.5 text-xs hover:border-orange-500 transition-all">
+                {s.editProfile}
+              </button>
+              {showProfile && (
+                <div className="space-y-2.5">
+                  <input className={inputCls} placeholder={s.companyNamePh} value={profileName} onChange={(e) => setProfileName(e.target.value)} />
+                  {profileFields}
+                  {error && <p className="text-xs font-bold text-red-500">{error}</p>}
+                  {profileMsg && <p className="text-xs font-bold text-green-500">{profileMsg}</p>}
+                  <button disabled={busy} onClick={saveProfile} className="w-full rounded-xl bg-orange-500 text-white font-black py-3 text-sm disabled:opacity-50"
+                    style={profile.brandColor ? { backgroundColor: profile.brandColor } : undefined}>
+                    {busy ? s.wait : s.saveProfile}
+                  </button>
+                </div>
+              )}
               <p className="text-xs font-black uppercase tracking-widest text-slate-400">{s.savedHistory}</p>
               <div className="max-h-64 overflow-y-auto space-y-2">
                 {history === null && <p className="text-xs text-slate-500">{s.loading}</p>}

@@ -179,12 +179,12 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
       )}
 
       <div className="bg-white dark:bg-slate-900 p-12 rounded-[2.5rem] shadow-xl border border-slate-200 dark:border-slate-800 text-center relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-orange-500 to-purple-600"></div>
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-orange-600 to-amber-500"></div>
         <h2 className="text-3xl font-black text-slate-800 dark:text-white mb-3 tracking-tighter">{s.title}</h2>
         <p className="text-slate-500 dark:text-slate-400 mb-6 font-medium text-lg">{s.subtitle}</p>
 
         {prefilledCandidate && (
-          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 text-xs font-bold mb-8">
+          <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-orange-600/10 border border-orange-600/20 text-orange-600 dark:text-orange-400 text-xs font-bold mb-8">
             <i className="fas fa-user-check"></i>
             <span>{s.prefilled(prefilledCandidate)}</span>
           </div>
@@ -193,7 +193,7 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
         <form onSubmit={handleGenerate} className="flex flex-col gap-6 max-w-2xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="relative group">
-              <i className="fas fa-briefcase absolute left-5 top-1/2 -translate-y-1/2 text-orange-500 group-focus-within:text-purple-500 transition-colors"></i>
+              <i className="fas fa-briefcase absolute left-5 top-1/2 -translate-y-1/2 text-orange-500 group-focus-within:text-orange-600 transition-colors"></i>
               <input
                 type="text"
                 className="w-full pl-14 pr-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold"
@@ -204,10 +204,10 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
               />
             </div>
             <div className="relative group">
-              <i className="fas fa-crosshairs absolute left-5 top-1/2 -translate-y-1/2 text-purple-500 group-focus-within:text-orange-500 transition-colors"></i>
+              <i className="fas fa-crosshairs absolute left-5 top-1/2 -translate-y-1/2 text-orange-600 group-focus-within:text-orange-500 transition-colors"></i>
               <input
                 type="text"
-                className="w-full pl-14 pr-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-bold"
+                className="w-full pl-14 pr-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:ring-4 focus:ring-orange-600/10 focus:border-orange-600 outline-none transition-all font-bold"
                 placeholder={s.focusPh}
                 value={focus}
                 onChange={e => setFocus(e.target.value)}
@@ -239,15 +239,15 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
 
           <div className="grid grid-cols-1 gap-6">
             {script.questions.map((q, i) => (
-              <div key={i} className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl hover:shadow-2xl hover:border-purple-500/30 transition-all group overflow-hidden relative">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/5 blur-[50px] rounded-full group-hover:bg-orange-500/10 transition-colors"></div>
+              <div key={i} className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl hover:shadow-2xl hover:border-orange-600/30 transition-all group overflow-hidden relative">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-orange-600/5 blur-[50px] rounded-full group-hover:bg-orange-500/10 transition-colors"></div>
                 
                 <div className="flex items-start justify-between gap-6 mb-8 relative z-10">
                   <div className="flex-1">
-                    <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 mb-4">
+                    <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 mb-4">
                       {q.category}
                     </span>
-                    <h4 className="text-2xl font-black text-slate-800 dark:text-white leading-tight group-hover:text-purple-500 transition-colors">
+                    <h4 className="text-2xl font-black text-slate-800 dark:text-white leading-tight group-hover:text-orange-600 transition-colors">
                       {q.question}
                     </h4>
                   </div>
@@ -261,8 +261,8 @@ const InterviewPrep: React.FC<InterviewPrepProps> = ({ preFilledInterview, onUsa
                     <span className="block font-black text-orange-500 uppercase tracking-widest text-[10px] mb-3">{s.intent}</span>
                     <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed">{q.intent}</p>
                   </div>
-                  <div className="bg-purple-50/50 dark:bg-purple-900/10 p-6 rounded-2xl border border-purple-100/50 dark:border-purple-900/20">
-                    <span className="block font-black text-purple-500 uppercase tracking-widest text-[10px] mb-3">{s.evidence}</span>
+                  <div className="bg-orange-50/50 dark:bg-orange-900/10 p-6 rounded-2xl border border-orange-100/50 dark:border-orange-900/20">
+                    <span className="block font-black text-orange-600 uppercase tracking-widest text-[10px] mb-3">{s.evidence}</span>
                     <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed italic">"{q.expectedAnswer}"</p>
                   </div>
                 </div>

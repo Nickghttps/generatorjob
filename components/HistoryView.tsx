@@ -830,7 +830,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 key={job.id}
                 className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/50 hover:shadow-2xl hover:border-orange-500/50 transition-all flex flex-col justify-between group relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-500/5 to-purple-600/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-500/5 to-amber-500/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
 
                 <div className="relative z-10">
                   <div className="flex justify-between items-start gap-2 mb-6">
@@ -852,7 +852,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     {job.summary}
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
-                    <i className="far fa-calendar-alt text-purple-500"></i>
+                    <i className="far fa-calendar-alt text-orange-600"></i>
                     {new Date(job.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
@@ -880,7 +880,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       onClick={() => shareJob(job)}
                       title={s.shareJobTitle}
                       aria-label={s.shareJobAria(job.title)}
-                      className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
+                      className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                     >
                       <i className="fas fa-share-nodes"></i>
                       <span>{s.share}</span>
@@ -908,9 +908,9 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
             {analysisHistory.map((analysis) => (
               <div
                 key={analysis.id}
-                className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/50 hover:shadow-2xl hover:border-purple-500/50 transition-all flex flex-col justify-between group relative overflow-hidden"
+                className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/50 hover:shadow-2xl hover:border-orange-600/50 transition-all flex flex-col justify-between group relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-purple-500/5 to-orange-500/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-amber-500/5 to-orange-500/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
 
                 <div className="relative z-10">
                   <div className="flex justify-between items-start gap-2 mb-6">
@@ -944,7 +944,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       <span>{s.delete}</span>
                     </button>
                   </div>
-                  <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-1 leading-tight group-hover:text-purple-500 transition-colors">
+                  <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-1 leading-tight group-hover:text-orange-600 transition-colors">
                     {analysis.candidateName}
                   </h3>
                   <p className="text-xs font-bold text-orange-500 uppercase tracking-wider mb-4">
@@ -954,7 +954,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     {analysis.recommendation || s.strengthsGaps(analysis.strengths?.length || 0, analysis.gaps?.length || 0)}
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
-                    <i className="far fa-calendar-alt text-purple-500"></i>
+                    <i className="far fa-calendar-alt text-orange-600"></i>
                     {new Date(analysis.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
@@ -963,7 +963,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   <button
                     onClick={() => setSelectedAnalysis(analysis)}
                     title={s.openAnalysisTitle}
-                    className="flex-1 bg-slate-950 dark:bg-white dark:text-slate-950 text-white text-[11px] font-black py-4 rounded-2xl hover:bg-purple-600 dark:hover:bg-purple-500 dark:hover:text-white transition-all flex items-center justify-center gap-2.5 uppercase tracking-widest shadow-lg"
+                    className="flex-1 bg-slate-950 dark:bg-white dark:text-slate-950 text-white text-[11px] font-black py-4 rounded-2xl hover:bg-orange-600 dark:hover:bg-orange-600 dark:hover:text-white transition-all flex items-center justify-center gap-2.5 uppercase tracking-widest shadow-lg"
                   >
                     <i className="fas fa-external-link-alt text-xs"></i> {s.open}
                   </button>
@@ -971,7 +971,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     onClick={() => copyAnalysisToClipboard(analysis)}
                     title={s.copySummaryTitle}
                     aria-label={s.copySummaryAria(analysis.candidateName)}
-                    className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
+                    className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                   >
                     <i className="fas fa-copy"></i>
                     <span>{s.copy}</span>
@@ -1000,11 +1000,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 key={script.id}
                 className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl shadow-slate-200/50 dark:shadow-black/50 hover:shadow-2xl hover:border-orange-500/50 transition-all flex flex-col justify-between group relative overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-500/5 to-purple-600/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
+                <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-orange-500/5 to-amber-500/5 rounded-full -mr-10 -mt-10 blur-xl"></div>
 
                 <div className="relative z-10">
                   <div className="flex justify-between items-start gap-2 mb-6">
-                    <span className="text-[10px] font-black bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 px-3 py-1 rounded-full uppercase tracking-widest">
+                    <span className="text-[10px] font-black bg-orange-100 dark:bg-orange-600/20 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-full uppercase tracking-widest">
                       {s.questions(script.questions.length)}
                     </span>
                     <button
@@ -1024,7 +1024,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     {script.focus || s.scriptFallback}
                   </p>
                   <div className="text-[11px] font-bold text-slate-400 dark:text-slate-600 mb-8 flex items-center gap-3 uppercase tracking-wider">
-                    <i className="far fa-calendar-alt text-purple-500"></i>
+                    <i className="far fa-calendar-alt text-orange-600"></i>
                     {new Date(script.timestamp).toLocaleDateString(lang)}
                   </div>
                 </div>
@@ -1041,7 +1041,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     onClick={() => copyScriptToClipboard(script)}
                     title={s.copyScriptTitle}
                     aria-label={s.copyScriptAria(script.role)}
-                    className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-purple-500 dark:hover:text-purple-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
+                    className="px-4 py-4 border border-slate-200 dark:border-slate-800 text-slate-500 hover:text-orange-600 dark:hover:text-orange-400 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 transition-all flex items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider"
                   >
                     <i className="fas fa-copy"></i>
                     <span>{s.copy}</span>
@@ -1089,13 +1089,13 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       <span className="flex items-center gap-2 text-orange-400"><i className="fas fa-briefcase"></i> {selectedJob.companyName}</span>
                     )}
                     {selectedJob.department && (
-                      <span className="flex items-center gap-2"><i className="fas fa-layer-group text-purple-500"></i> {selectedJob.department}</span>
+                      <span className="flex items-center gap-2"><i className="fas fa-layer-group text-orange-600"></i> {selectedJob.department}</span>
                     )}
                     {selectedJob.location && (
                       <span className="flex items-center gap-2"><i className="fas fa-location-dot text-orange-500"></i> {selectedJob.location}</span>
                     )}
                     {selectedJob.workModel && (
-                      <span className="flex items-center gap-2"><i className="fas fa-laptop-house text-purple-400"></i> {selectedJob.workModel}</span>
+                      <span className="flex items-center gap-2"><i className="fas fa-laptop-house text-orange-400"></i> {selectedJob.workModel}</span>
                     )}
                     {selectedJob.salary && (
                       <span className="flex items-center gap-2 text-green-400"><i className="fas fa-money-bill-wave"></i> {selectedJob.salary}</span>
@@ -1115,7 +1115,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
                       {selectedJob.responsibilities?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.responsibilities}</h4>
+                          <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.3em] mb-8">{s.responsibilities}</h4>
                           <ul className="space-y-4">
                             {selectedJob.responsibilities.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
@@ -1131,7 +1131,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                           <ul className="space-y-4">
                             {selectedJob.requirements.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                                <div className="w-2 h-2 rounded-full bg-purple-500 mt-2 shrink-0"></div> {r}
+                                <div className="w-2 h-2 rounded-full bg-orange-600 mt-2 shrink-0"></div> {r}
                               </li>
                             ))}
                           </ul>
@@ -1143,11 +1143,11 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
                       {selectedJob.niceToHave?.length > 0 && (
                         <section>
-                          <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.niceToHave}</h4>
+                          <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.3em] mb-8">{s.niceToHave}</h4>
                           <ul className="space-y-4">
                             {selectedJob.niceToHave.map((r, i) => (
                               <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                                <i className="fas fa-plus text-purple-500 mt-1.5 text-[10px]"></i> {r}
+                                <i className="fas fa-plus text-orange-600 mt-1.5 text-[10px]"></i> {r}
                               </li>
                             ))}
                           </ul>
@@ -1222,7 +1222,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                   onClick={() => shareJob(selectedJob)}
                   className="px-8 py-4 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black hover:bg-white dark:hover:bg-slate-800 transition-all flex items-center gap-3 text-[11px] uppercase tracking-widest"
                 >
-                  <i className="fas fa-share-nodes text-purple-500"></i> {s.share}
+                  <i className="fas fa-share-nodes text-orange-600"></i> {s.share}
                 </button>
                 <button
                   onClick={downloadPDF}
@@ -1248,7 +1248,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
           >
             <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-950/50">
               <div>
-                <span className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] block mb-1">
+                <span className="text-[10px] font-black text-orange-600 uppercase tracking-[0.3em] block mb-1">
                   {s.analysisOf} • {sourceLabel(selectedAnalysis.source)}
                 </span>
                 <h3 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -1263,7 +1263,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       <span><i className="fas fa-address-book text-orange-500 mr-1.5"></i>{selectedAnalysis.contact}</span>
                     )}
                     {selectedAnalysis.fileName && (
-                      <span><i className="fas fa-file text-purple-500 mr-1.5"></i>{selectedAnalysis.fileName}</span>
+                      <span><i className="fas fa-file text-orange-600 mr-1.5"></i>{selectedAnalysis.fileName}</span>
                     )}
                   </p>
                 )}
@@ -1309,7 +1309,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
 
               {selectedAnalysis.recommendation && (
                 <div className="bg-slate-50 dark:bg-slate-950/60 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
-                  <h4 className="text-[10px] font-black text-purple-500 uppercase tracking-[0.3em] mb-2">{s.verdictGeneral}</h4>
+                  <h4 className="text-[10px] font-black text-orange-600 uppercase tracking-[0.3em] mb-2">{s.verdictGeneral}</h4>
                   <p className="text-sm text-slate-700 dark:text-slate-300 font-medium leading-relaxed">
                     {selectedAnalysis.recommendation}
                   </p>
@@ -1355,7 +1355,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
               </div>
 
               <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-6">
-                <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
+                <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.2em] mb-4 flex items-center gap-2">
                   <i className="fas fa-quote-left"></i> {s.excerptsTitle}
                 </h4>
                 {selectedAnalysis.evidenceExcerpts?.length ? (
@@ -1363,7 +1363,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                     {selectedAnalysis.evidenceExcerpts.map((excerpt, idx) => (
                       <blockquote
                         key={idx}
-                        className="pl-4 border-l-4 border-purple-500 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-xl"
+                        className="pl-4 border-l-4 border-orange-600 text-sm text-slate-600 dark:text-slate-300 italic leading-relaxed bg-white dark:bg-slate-900 p-4 rounded-r-xl"
                       >
                         "{excerpt}"
                       </blockquote>
@@ -1406,7 +1406,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       setSelectedAnalysis(null);
                       onInterviewClick(prefill);
                     }}
-                    className="px-6 py-3 bg-purple-600 hover:bg-purple-500 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2"
+                    className="px-6 py-3 bg-orange-600 hover:bg-orange-600 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all flex items-center gap-2"
                   >
                     <i className="fas fa-comments"></i> {s.prepareInterview}
                   </button>
@@ -1471,7 +1471,7 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 mb-3">
+                      <span className="inline-block px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 mb-3">
                         {q.category}
                       </span>
                       <h4 className="text-xl font-black text-slate-800 dark:text-white leading-tight">
@@ -1490,8 +1490,8 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
                       </span>
                       <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed">{q.intent}</p>
                     </div>
-                    <div className="bg-purple-50/50 dark:bg-purple-900/10 p-5 rounded-2xl border border-purple-100/50 dark:border-purple-900/20">
-                      <span className="block font-black text-purple-500 uppercase tracking-widest text-[10px] mb-2">
+                    <div className="bg-orange-50/50 dark:bg-orange-900/10 p-5 rounded-2xl border border-orange-100/50 dark:border-orange-900/20">
+                      <span className="block font-black text-orange-600 uppercase tracking-widest text-[10px] mb-2">
                         {s.successEvidence}
                       </span>
                       <p className="text-slate-600 dark:text-slate-400 font-medium leading-relaxed italic">"{q.expectedAnswer}"</p>

@@ -192,7 +192,7 @@ const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
           href="https://www.linkedin.com/in/nicolasgoncalves223004"
           target="_blank"
           rel="noopener noreferrer"
-          className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-purple-500 hover:text-purple-500 text-xs font-black uppercase tracking-wider transition-all inline-flex items-center gap-2"
+          className="px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-orange-600 hover:text-orange-600 text-xs font-black uppercase tracking-wider transition-all inline-flex items-center gap-2"
         >
           <i className="fab fa-linkedin text-sm"></i>
           <span>{s.linkedinCta}</span>

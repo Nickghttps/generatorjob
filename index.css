@@ -10,3 +10,7 @@
 .animate-fade-in {
   animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Mobile: nada estoura a largura da tela */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, video { max-width: 100%; }

@@ -25,6 +25,8 @@ import {
   parseSessionToken,
   addHistory,
   listHistory,
+  updateCompanyProfile,
+  type CompanyProfile,
 } from './server-lib/companies';
 import {
   isGoogleAuthConfigured,
@@ -93,7 +95,8 @@ type MsgKey =
   | 'applicationSendFailed' | 'applicationNotFound' | 'roleRequired' | 'dailyInterviews'
   | 'invalidEmail' | 'passwordMin' | 'companyNameRequired' | 'accountExists'
   | 'registerFailed' | 'invalidCredentials' | 'loginFailed'
-  | 'historyLoginRequired' | 'historyLoadFailed' | 'applyHere' | 'historyAnalysisTitle';
+  | 'historyLoginRequired' | 'historyLoadFailed' | 'applyHere' | 'historyAnalysisTitle'
+  | 'profileInvalid' | 'profileLoginRequired' | 'profileSaveFailed';
 
 const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
   'pt-BR': {
@@ -140,6 +143,9 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     historyLoadFailed: 'Não foi possível carregar o histórico.',
     applyHere: 'Candidate-se',
     historyAnalysisTitle: 'Análise de currículo',
+    profileInvalid: 'Confira os dados do perfil: logo até 300 KB (PNG/JPG/WebP) ou URL https, site válido, WhatsApp com DDD e cor no formato #RRGGBB.',
+    profileLoginRequired: 'Faça login para editar o perfil da empresa.',
+    profileSaveFailed: 'Não foi possível salvar o perfil agora.',
   },
   'pt-PT': {
     invalidBatch: 'Sessão de geração inválida para este visitante.',
@@ -185,6 +191,9 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     historyLoadFailed: 'Não foi possível carregar o histórico.',
     applyHere: 'Candidate-se',
     historyAnalysisTitle: 'Análise de currículo',
+    profileInvalid: 'Verifique os dados do perfil: logótipo até 300 KB (PNG/JPG/WebP) ou URL https, site válido, WhatsApp válido e cor no formato #RRGGBB.',
+    profileLoginRequired: 'Inicie sessão para editar o perfil da empresa.',
+    profileSaveFailed: 'Não foi possível guardar o perfil agora.',
   },
   en: {
     invalidBatch: 'Invalid generation session for this visitor.',
@@ -230,6 +239,9 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     historyLoadFailed: 'Could not load your history.',
     applyHere: 'Apply here',
     historyAnalysisTitle: 'Resume analysis',
+    profileInvalid: 'Check the profile details: logo up to 300 KB (PNG/JPG/WebP) or an https URL, a valid website, a valid WhatsApp number and a #RRGGBB color.',
+    profileLoginRequired: 'Sign in to edit the company profile.',
+    profileSaveFailed: 'Could not save the profile right now.',
   },
   es: {
     invalidBatch: 'Sesión de generación no válida para este visitante.',
@@ -275,6 +287,9 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     historyLoadFailed: 'No se pudo cargar el historial.',
     applyHere: 'Postúlate aquí',
     historyAnalysisTitle: 'Análisis de currículum',
+    profileInvalid: 'Revisa los datos del perfil: logo de hasta 300 KB (PNG/JPG/WebP) o URL https, sitio válido, WhatsApp válido y color en formato #RRGGBB.',
+    profileLoginRequired: 'Inicia sesión para editar el perfil de la empresa.',
+    profileSaveFailed: 'No se pudo guardar el perfil ahora.',
   },
 };
 
@@ -350,6 +365,7 @@ const APPLICATIONS_FILE = path.resolve(DATA_DIR, 'applications.json');
 interface PublicJobRecord {
   publicId: string;
   ownerVisitorId: string;
+  ownerCompanyId?: string;
   title: string;
   seniority: string;
   companyName?: string;
@@ -998,9 +1014,11 @@ DADOS DO FORMULÁRIO:
       benefits.length ? `${jl.benefits}:\n- ${benefits.join('\n- ')}` : '',
     ].filter(Boolean);
 
+    const ownerCompanyId = getSessionCompanyId(req);
     applicationsStore.publicJobs[publicId] = {
       publicId,
       ownerVisitorId: visitorId,
+      ...(ownerCompanyId ? { ownerCompanyId } : {}),
       title: finalTitle,
       seniority: finalSeniority,
       ...(cleanCompanyName ? { companyName: cleanCompanyName } : {}),
@@ -1009,7 +1027,7 @@ DADOS DO FORMULÁRIO:
     };
     scheduleApplicationsSave();
 
-    const companyId = getSessionCompanyId(req);
+    const companyId = ownerCompanyId;
     if (companyId) {
       addHistory(companyId, 'job', finalTitle, {
         publicId, title: finalTitle, seniority: finalSeniority, department,
@@ -1497,7 +1515,7 @@ const isValidContact = (contact: string): boolean => {
 };
 
 // Public: Get Safe Public Job Metadata (no auth, no candidates, no usage counts)
-app.get('/api/public/jobs/:publicId', (req: Request, res: Response) => {
+app.get('/api/public/jobs/:publicId', async (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   const lang = resolveLang(req);
   const publicId = String(req.params.publicId || '');
@@ -1508,11 +1526,31 @@ app.get('/api/public/jobs/:publicId', (req: Request, res: Response) => {
   if (!job) {
     return res.status(404).json({ error: msg(lang, 'jobNotFoundOrInvalid') });
   }
+  // Perfil público da empresa dona da vaga (só campos de apresentação;
+  // nunca e-mail/senha/dados de outras empresas).
+  let company: any = undefined;
+  if (job.ownerCompanyId) {
+    const owner = await findCompanyById(job.ownerCompanyId).catch(() => null);
+    if (owner) {
+      const pr = owner.profile || {};
+      company = {
+        name: owner.companyName,
+        ...(pr.logoUrl ? { logoUrl: pr.logoUrl } : {}),
+        ...(pr.sector ? { sector: pr.sector } : {}),
+        ...(pr.city ? { city: pr.city } : {}),
+        ...(pr.country ? { country: pr.country } : {}),
+        ...(pr.website ? { website: pr.website } : {}),
+        ...(pr.description ? { description: pr.description } : {}),
+        ...(pr.brandColor ? { brandColor: pr.brandColor } : {}),
+      };
+    }
+  }
   return res.json({
     publicId: job.publicId,
     title: job.title,
     seniority: job.seniority,
     ...(job.companyName ? { companyName: job.companyName } : {}),
+    ...(company ? { company } : {}),
   });
 });
 
@@ -1778,14 +1816,56 @@ Para cada pergunta, explique a intenção do entrevistador e o que se espera de 
 });
 
 // ---- Conta da empresa (login simples) + histórico isolado ----
-const publicCompany = (c: { id: string; email: string; companyName: string }) => ({
-  id: c.id, email: c.email, companyName: c.companyName,
+const publicCompany = (c: { id: string; email: string; companyName: string; profile?: CompanyProfile }) => ({
+  id: c.id, email: c.email, companyName: c.companyName, profile: c.profile || {},
 });
+
+// Valida e limpa o perfil personalizável da empresa. Retorna null se
+// algum campo informado for inválido (logo grande/formato, URL, cor).
+const MAX_LOGO_DATA_CHARS = 420_000; // ~300 KB em base64
+const sanitizeProfile = (raw: any): CompanyProfile | null => {
+  if (!raw || typeof raw !== 'object') return {};
+  const str = (v: any, max: number) => String(v ?? '').trim().slice(0, max);
+  const profile: CompanyProfile = {};
+  const logoUrl = str(raw.logoUrl, MAX_LOGO_DATA_CHARS + 2048);
+  if (logoUrl) {
+    const dataOk = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(logoUrl)
+      && logoUrl.length <= MAX_LOGO_DATA_CHARS;
+    let httpsOk = false;
+    try { httpsOk = new URL(logoUrl).protocol === 'https:' && logoUrl.length <= 2048; } catch { httpsOk = false; }
+    if (!dataOk && !httpsOk) return null;
+    profile.logoUrl = logoUrl;
+  }
+  const sector = str(raw.sector, 80); if (sector) profile.sector = sector;
+  const city = str(raw.city, 80); if (city) profile.city = city;
+  const country = str(raw.country, 80); if (country) profile.country = country;
+  const website = str(raw.website, 300);
+  if (website) {
+    try {
+      const u = new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`);
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+      profile.website = u.toString().slice(0, 300);
+    } catch { return null; }
+  }
+  const whatsapp = str(raw.whatsapp, 30);
+  if (whatsapp) {
+    const digits = whatsapp.replace(/\D/g, '');
+    if (digits.length < 8 || digits.length > 15) return null;
+    profile.whatsapp = whatsapp;
+  }
+  const description = str(raw.description, 500); if (description) profile.description = description;
+  const brandColor = str(raw.brandColor, 7);
+  if (brandColor) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(brandColor)) return null;
+    profile.brandColor = brandColor.toLowerCase();
+  }
+  return profile;
+};
 
 app.post('/api/auth/register', async (req: Request, res: Response) => {
   const lang = resolveLang(req);
   try {
-    const { email, password, companyName } = req.body || {};
+    const { email, password, companyName, profile: rawProfile } = req.body || {};
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email))) {
       return res.status(400).json({ error: msg(lang, 'invalidEmail') });
     }
@@ -1798,7 +1878,9 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     if (await findCompanyByEmail(String(email))) {
       return res.status(409).json({ error: msg(lang, 'accountExists') });
     }
-    const company = await createCompany(String(email), String(companyName), String(password));
+    const profile = sanitizeProfile(rawProfile);
+    if (profile === null) return res.status(400).json({ error: msg(lang, 'profileInvalid') });
+    const company = await createCompany(String(email), String(companyName), String(password), profile);
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.status(201).json({ company: publicCompany(company) });
   } catch (err: any) {
@@ -1834,6 +1916,26 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
   if (!companyId) return res.json({ company: null });
   const company = await findCompanyById(companyId).catch(() => null);
   return res.json({ company: company ? publicCompany(company) : null });
+});
+
+// Perfil personalizável da própria empresa logada.
+app.put('/api/auth/profile', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const lang = resolveLang(req);
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.status(401).json({ error: msg(lang, 'profileLoginRequired') });
+  try {
+    const companyName = String(req.body?.companyName || '').trim().slice(0, 120);
+    if (!companyName) return res.status(400).json({ error: msg(lang, 'companyNameRequired') });
+    const profile = sanitizeProfile(req.body?.profile);
+    if (profile === null) return res.status(400).json({ error: msg(lang, 'profileInvalid') });
+    const updated = await updateCompanyProfile(companyId, companyName, profile);
+    if (!updated) return res.status(404).json({ error: msg(lang, 'profileSaveFailed') });
+    return res.json({ company: publicCompany(updated) });
+  } catch (err: any) {
+    console.error('Erro ao salvar perfil:', err);
+    return res.status(500).json({ error: msg(lang, 'profileSaveFailed') });
+  }
 });
 
 // ---- Login com Google (OAuth 2.0 / OpenID Connect) ----

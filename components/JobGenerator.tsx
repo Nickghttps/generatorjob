@@ -651,7 +651,7 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.skills}</label>
             <input
               type="text"
-              className="w-full px-6 py-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all font-bold"
+              className="w-full px-6 py-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-600/10 focus:border-orange-600 outline-none transition-all font-bold"
               placeholder={s.skillsPh}
               value={form.keywords}
               onChange={e => setForm({...form, keywords: e.target.value})}
@@ -690,7 +690,7 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
             <button
               type="submit"
               disabled={loading || Boolean(limitReachedType)}
-              className="w-full bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-black py-6 rounded-2xl transition-all flex items-center justify-center gap-4 shadow-2xl hover:bg-orange-600 dark:hover:bg-orange-500 dark:hover:text-white active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed tracking-widest uppercase text-sm"
+              className="w-full bg-gradient-to-r from-orange-600 to-amber-500 text-white font-black py-6 rounded-2xl transition-all flex items-center justify-center gap-4 shadow-2xl shadow-orange-500/30 hover:brightness-110 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed tracking-widest uppercase text-sm"
             >
               {loading ? <i className="fas fa-spinner animate-spin"></i> : <i className="fas fa-sparkles text-orange-500"></i>}
               {loading ? s.writing : limitReachedType ? s.limitReached : s.generateElite}
@@ -770,7 +770,7 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
       {data && !loading && (
         <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-fade-in job-card">
           <div className="bg-slate-950 p-12 text-white relative">
-            <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 blur-[120px] rounded-full"></div>
+            <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 blur-[120px] rounded-full"></div>
             <div className="no-print absolute top-8 right-8 sm:top-12 sm:right-12 flex gap-3">
               <button 
                 onClick={() => window.print()}
@@ -792,13 +792,13 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
                   <span className="flex items-center gap-2 text-orange-400"><i className="fas fa-briefcase"></i> {data.companyName}</span>
                 )}
                 {data.department && (
-                  <span className="flex items-center gap-2 text-purple-400"><i className="fas fa-building"></i> {data.department}</span>
+                  <span className="flex items-center gap-2 text-orange-400"><i className="fas fa-building"></i> {data.department}</span>
                 )}
                 {data.location && (
                   <span className="flex items-center gap-2 text-slate-300"><i className="fas fa-location-dot text-orange-500"></i> {data.location}</span>
                 )}
                 {data.workModel && (
-                  <span className="flex items-center gap-2 text-slate-300"><i className="fas fa-laptop-house text-purple-400"></i> {s.workModelLabel(data.workModel)}</span>
+                  <span className="flex items-center gap-2 text-slate-300"><i className="fas fa-laptop-house text-orange-400"></i> {s.workModelLabel(data.workModel)}</span>
                 )}
                 {data.salary && (
                   <span className="flex items-center gap-2 text-green-400"><i className="fas fa-money-bill-wave"></i> {data.salary}</span>
@@ -821,11 +821,11 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                 {data.responsibilities?.length > 0 && (
                   <section>
-                    <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.responsibilities}</h4>
+                    <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.3em] mb-8">{s.responsibilities}</h4>
                     <ul className="space-y-6">
                       {data.responsibilities.map((item, i) => (
                         <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                          <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-6 h-6 rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
                             <i className="fas fa-check text-[10px]"></i>
                           </div>
                           <span>{item}</span>
@@ -856,11 +856,11 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
                 {data.niceToHave?.length > 0 && (
                   <section>
-                    <h4 className="text-xs font-black text-purple-500 uppercase tracking-[0.3em] mb-8">{s.niceToHave}</h4>
+                    <h4 className="text-xs font-black text-orange-600 uppercase tracking-[0.3em] mb-8">{s.niceToHave}</h4>
                     <ul className="space-y-6">
                       {data.niceToHave.map((item, i) => (
                         <li key={i} className="flex gap-4 text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-                          <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/30 text-purple-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-6 h-6 rounded-lg bg-orange-100 dark:bg-orange-900/30 text-orange-600 flex items-center justify-center shrink-0 mt-0.5">
                             <i className="fas fa-plus text-[10px]"></i>
                           </div>
                           <span>{item}</span>

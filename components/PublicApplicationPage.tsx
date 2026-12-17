@@ -22,6 +22,8 @@ const ptBR = {
   atCompany: 'na empresa',
   receivedTail: '. Caso o seu perfil avance no processo seletivo, a equipe responsável entrará em contato pelo meio informado.',
   openBadge: 'Candidatura Aberta',
+  aboutCompany: 'Sobre a empresa',
+  companyWebsite: 'Site da empresa',
   nameLabel: 'Nome completo *',
   namePh: 'Digite seu nome completo',
   contactLabel: 'WhatsApp ou e-mail de contato *',
@@ -62,6 +64,8 @@ const STR: Record<Lang, Strings> = {
     atCompany: 'na empresa',
     receivedTail: '. Caso o seu perfil avance no processo de seleção, a equipa responsável entrará em contacto através do meio indicado.',
     openBadge: 'Candidatura Aberta',
+  aboutCompany: 'Sobre a empresa',
+  companyWebsite: 'Site da empresa',
     nameLabel: 'Nome completo *',
     namePh: 'Introduza o seu nome completo',
     contactLabel: 'WhatsApp ou e-mail de contacto *',
@@ -99,6 +103,8 @@ const STR: Record<Lang, Strings> = {
     atCompany: 'position at',
     receivedTail: '. If your profile moves forward in the selection process, the hiring team will contact you using the details you provided.',
     openBadge: 'Applications Open',
+    aboutCompany: 'About the company',
+    companyWebsite: 'Company website',
     nameLabel: 'Full name *',
     namePh: 'Enter your full name',
     contactLabel: 'WhatsApp or contact email *',
@@ -136,6 +142,8 @@ const STR: Record<Lang, Strings> = {
     atCompany: 'en la empresa',
     receivedTail: '. Si tu perfil avanza en el proceso de selección, el equipo responsable se pondrá en contacto por el medio indicado.',
     openBadge: 'Postulación Abierta',
+    aboutCompany: 'Sobre la empresa',
+    companyWebsite: 'Sitio de la empresa',
     nameLabel: 'Nombre completo *',
     namePh: 'Escribe tu nombre completo',
     contactLabel: 'WhatsApp o correo de contacto *',
@@ -286,16 +294,16 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
       <header className="bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
-          <div className="flex justify-between items-center h-20">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-gradient-to-br from-orange-500 to-purple-700 rounded-2xl flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/30">
+          <div className="flex justify-between items-center gap-2 h-16 sm:h-20 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 bg-gradient-to-br from-orange-600 to-amber-500 rounded-2xl flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/30">
                 <i className="fas fa-bolt-lightning"></i>
               </div>
               <div>
-                <span className="text-xl font-black tracking-tighter uppercase block leading-none">
+                <span className="text-base sm:text-xl font-black tracking-tighter uppercase block leading-none truncate">
                   <span className="text-slate-900 dark:text-white">Generator</span>
                   <span className="text-orange-500">Job</span>
                 </span>
@@ -305,14 +313,14 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
-              <LanguageSelector compact />
+            <div className="flex items-center gap-2 shrink-0 rounded-2xl border border-slate-200 dark:border-slate-800 p-1.5">
+              <span className="w-[92px] sm:w-[110px]"><LanguageSelector compact /></span>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={s.toggleTheme}
               title={isDarkMode ? s.toLight : s.toDark}
-              className="w-11 h-11 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-105 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
+              className="w-10 h-10 shrink-0 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-105 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
             >
               <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'} text-lg`}></i>
             </button>
@@ -370,25 +378,47 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
 
           {!loadingJob && job && !submitted && (
             <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-fade-in">
-              <div className="bg-slate-950 p-8 sm:p-12 text-white relative overflow-hidden">
+              <div className="bg-slate-950 p-6 sm:p-12 text-white relative overflow-hidden" style={job.company?.brandColor ? { boxShadow: `inset 0 4px 0 ${job.company.brandColor}` } : undefined}>
                 <div className="absolute top-0 right-0 w-72 h-72 bg-orange-500/10 blur-[100px] rounded-full -mr-20 -mt-20"></div>
                 <div className="relative z-10 space-y-3">
-                  <span className="inline-block bg-orange-500 text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-widest">
+                  <span className="inline-block text-[10px] font-black px-3.5 py-1 rounded-full uppercase tracking-widest text-white"
+                    style={{ backgroundColor: job.company?.brandColor || '#f97316' }}>
                     {s.openBadge}
                   </span>
+                  {job.company && (
+                    <div className="flex items-start gap-3 min-w-0 pt-1">
+                      {job.company.logoUrl && (
+                        <img src={job.company.logoUrl} alt="" className="w-14 h-14 rounded-2xl object-contain bg-white p-1 shrink-0" />
+                      )}
+                      <div className="min-w-0 space-y-1">
+                        <p className="font-black text-white truncate">{job.company.name}</p>
+                        {(job.company.sector || job.company.city || job.company.country) && (
+                          <p className="text-xs text-slate-300">{[job.company.sector, job.company.city, job.company.country].filter(Boolean).join(' • ')}</p>
+                        )}
+                        {job.company.description && (
+                          <p className="text-sm text-slate-300 leading-relaxed"><span className="font-bold text-slate-100">{s.aboutCompany}: </span>{job.company.description}</p>
+                        )}
+                        {job.company.website && (
+                          <a href={job.company.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-300 hover:text-orange-200 break-all">
+                            <i className="fas fa-globe"></i>{s.companyWebsite}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
                   <h1 className="text-3xl sm:text-4xl font-black tracking-tight leading-tight">
                     {job.title}
                   </h1>
-                  {job.companyName && (
+                  {job.companyName && !job.company && (
                     <p className="text-slate-300 font-bold text-sm flex items-center gap-2">
-                      <i className="fas fa-building text-purple-400"></i>
+                      <i className="fas fa-building text-orange-400"></i>
                       <span>{job.companyName}</span>
                     </p>
                   )}
                 </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-8 sm:p-12 space-y-7">
+              <form onSubmit={handleSubmit} className="p-5 sm:p-12 space-y-7">
                 {formError && (
                   <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-600 dark:text-red-400 text-sm font-bold flex items-start gap-3">
                     <i className="fas fa-triangle-exclamation mt-0.5 shrink-0"></i>
@@ -508,7 +538,7 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3.5">
-                  <i className="fas fa-shield-halved text-purple-500 mt-0.5 shrink-0"></i>
+                  <i className="fas fa-shield-halved text-orange-600 mt-0.5 shrink-0"></i>
                   <span>
                     {s.privacy}
                   </span>

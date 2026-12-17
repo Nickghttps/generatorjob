@@ -33,11 +33,32 @@ export interface JobDescription {
   aiNotice?: string;
 }
 
+export interface CompanyProfile {
+  logoUrl?: string;
+  sector?: string;
+  city?: string;
+  country?: string;
+  website?: string;
+  whatsapp?: string;
+  description?: string;
+  brandColor?: string;
+}
+
 export interface PublicJobInfo {
   publicId: string;
   title: string;
   seniority?: string;
   companyName?: string;
+  company?: {
+    name: string;
+    logoUrl?: string;
+    sector?: string;
+    city?: string;
+    country?: string;
+    website?: string;
+    description?: string;
+    brandColor?: string;
+  };
 }
 
 export interface AnalysisResult {

@@ -6,18 +6,19 @@
 <title>GeneratorJob — Contrate mais rápido com ajuda de IA</title>
 <meta name="description" content="Crie a vaga, receba candidaturas por um link próprio e veja o ranking dos candidatos analisados por IA. Teste grátis, sem cartão.">
 <style>
-  :root{--ink:#0f172a;--muted:#475569;--orange:#f97316;--purple:#a855f7;--bg:#f8fafc;--card:#fff;--line:#e2e8f0}
+  :root{--ink:#0f172a;--muted:#475569;--orange:#f97316;--amber:#d97706;--bg:#f8fafc;--card:#fff;--line:#e2e8f0}
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{max-width:100%;overflow-x:hidden}
   body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
   .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
   header{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);z-index:10}
   .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
   .logo{font-weight:800;font-size:1.25rem;white-space:nowrap}
-  .logo span{background:linear-gradient(90deg,var(--orange),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo span{background:linear-gradient(90deg,var(--orange),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
   .nav nav{display:flex;align-items:center;gap:20px}
   .nav a{color:var(--muted);text-decoration:none;font-size:.95rem;white-space:nowrap}
   .lang-select,.currency-select{font:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 6px;max-width:190px;cursor:pointer}
-  .btn{display:inline-block;background:linear-gradient(90deg,var(--orange),var(--purple));color:#fff!important;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+  .btn{display:inline-block;background:linear-gradient(90deg,var(--orange),var(--amber));color:#fff!important;padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
   .btn:hover{opacity:.92}
   .hero{text-align:center;padding:72px 0 56px}
   .hero h1{font-size:clamp(1.9rem,4.5vw,3rem);line-height:1.15;max-width:760px;margin:0 auto 16px}
@@ -28,7 +29,7 @@
   .sub{text-align:center;color:var(--muted);max-width:620px;margin:0 auto 36px}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px}
-  .card .num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:linear-gradient(90deg,var(--orange),var(--purple));color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:14px}
+  .card .num{display:inline-flex;width:34px;height:34px;border-radius:50%;background:linear-gradient(90deg,var(--orange),var(--amber));color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:14px}
   .card h3{margin-bottom:8px}
   .card p{color:var(--muted);font-size:.97rem}
   .price{font-size:2rem;font-weight:800;margin:10px 0 2px}
@@ -36,8 +37,8 @@
   .card ul{list-style:none;margin:16px 0 20px;color:var(--muted);font-size:.95rem}
   .card ul li{padding:4px 0 4px 22px;position:relative}
   .card ul li::before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:800}
-  .featured{border:2px solid var(--purple);position:relative}
-  .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;font-size:.78rem;font-weight:700;padding:3px 14px;border-radius:999px;white-space:nowrap}
+  .featured{border:2px solid var(--orange);position:relative}
+  .tag{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:#ea580c;color:#fff;font-size:.78rem;font-weight:700;padding:3px 14px;border-radius:999px;white-space:nowrap}
   .note{text-align:center;color:var(--muted);margin-top:26px;font-size:.95rem}
   .pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;margin-top:8px}
   .pay-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
@@ -48,37 +49,63 @@
   .cta{text-align:center;background:var(--ink);color:#fff;border-radius:18px;padding:52px 24px;margin-bottom:64px}
   .cta p{color:#cbd5e1;margin:10px auto 26px;max-width:520px}
   footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:.9rem;text-align:center}
+  .options-btn{font:inherit;font-weight:700;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+  .options-panel{display:none;border-top:1px solid var(--line);background:#fff}
+  .options-panel.open{display:block}
+  .options-box{max-width:420px;margin-left:auto;padding:16px 0 18px;display:grid;gap:12px}
+  .options-box label{display:grid;gap:6px;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .options-box select{width:100%;max-width:100%}
+  .options-box .btn{text-align:center}
+  .options-links{display:flex;gap:18px;flex-wrap:wrap}
+  .options-links a{color:var(--muted);text-decoration:none;font-weight:600}
   @media(max-width:640px){
     .wrap{padding:0 14px}
     .nav{gap:10px;padding:12px 0}
     .logo{font-size:1.05rem}
     .nav nav{gap:10px}
-    .nav a{display:none}
-    .lang-select{max-width:118px;font-size:.82rem;padding:7px 4px}
-    .currency-select{max-width:76px;font-size:.82rem;padding:7px 4px}
+    .nav nav{display:none}
+    .options-box{max-width:100%;margin-left:0}
   }
 </style>
 </head>
 <body>
-<header><div class="wrap nav">
-  <div class="logo">Generator<span>Job</span></div>
-  <nav>
-    <a href="#como-funciona" data-i18n="navHow">Como funciona</a>
-    <a href="#planos" data-i18n="navPlans">Planos</a>
-    <select id="langSelect" class="lang-select" aria-label="Idioma">
-      <option value="pt-BR">Português (Brasil)</option>
-      <option value="pt-PT">Português (Portugal)</option>
-      <option value="en">English</option>
-      <option value="es">Español</option>
-    </select>
-    <select id="currencySelect" class="currency-select" aria-label="Moeda">
-      <option value="BRL">BRL (R$)</option>
-      <option value="USD">USD ($)</option>
-      <option value="EUR">EUR (€)</option>
-    </select>
-    <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
-  </nav>
-</div></header>
+<header>
+  <div class="wrap nav">
+    <div class="logo">Generator<span>Job</span></div>
+    <nav>
+      <a href="#como-funciona" data-i18n="navHow">Como funciona</a>
+      <a href="#planos" data-i18n="navPlans">Planos</a>
+      <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
+    </nav>
+    <button type="button" id="optionsBtn" class="options-btn" aria-expanded="false" aria-controls="optionsPanel">☰ <span data-i18n="options">Opções</span></button>
+  </div>
+  <div id="optionsPanel" class="options-panel">
+    <div class="wrap">
+      <div class="options-box">
+        <div class="options-links">
+          <a href="#como-funciona" data-i18n="navHow">Como funciona</a>
+          <a href="#planos" data-i18n="navPlans">Planos</a>
+        </div>
+        <label><span data-i18n="langLabel">Idioma</span>
+          <select id="langSelect" class="lang-select" aria-label="Idioma">
+            <option value="pt-BR">Português (Brasil)</option>
+            <option value="pt-PT">Português (Portugal)</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+          </select>
+        </label>
+        <label><span data-i18n="currencyLabel">Moeda</span>
+          <select id="currencySelect" class="currency-select" aria-label="Moeda">
+            <option value="BRL">BRL (R$)</option>
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </label>
+        <a class="btn" href="/app" data-i18n="tryFree">Testar grátis</a>
+      </div>
+    </div>
+  </div>
+</header>
 
 <div class="wrap">
   <div class="hero">
@@ -200,6 +227,7 @@
       title: "GeneratorJob — Contrate mais rápido com ajuda de IA",
       metaDescription: "Crie a vaga, receba candidaturas por um link próprio e veja o ranking dos candidatos analisados por IA. Teste grátis, sem cartão.",
       langLabel: "Idioma",
+options: "Opções",
       currencyLabel: "Moeda",
       navHow: "Como funciona",
       navPlans: "Planos",
@@ -260,6 +288,7 @@
       title: "GeneratorJob — Contrate mais depressa com ajuda de IA",
       metaDescription: "Crie a vaga, receba candidaturas através de uma ligação própria e veja a classificação dos candidatos analisados por IA. Experimente grátis, sem cartão.",
       langLabel: "Idioma",
+options: "Opções",
       currencyLabel: "Moeda",
       navHow: "Como funciona",
       navPlans: "Planos",
@@ -320,6 +349,7 @@
       title: "GeneratorJob — Hire faster with AI help",
       metaDescription: "Create the job, receive applications through your own link, and see candidates ranked by AI analysis. Try it free, no card required.",
       langLabel: "Language",
+options: "Options",
       currencyLabel: "Currency",
       navHow: "How it works",
       navPlans: "Plans",
@@ -380,6 +410,7 @@
       title: "GeneratorJob — Contrata más rápido con ayuda de IA",
       metaDescription: "Crea la vacante, recibe candidaturas a través de tu propio enlace y consulta la clasificación de candidatos analizados por IA. Pruébalo gratis, sin tarjeta.",
       langLabel: "Idioma",
+options: "Opciones",
       currencyLabel: "Moneda",
       navHow: "Cómo funciona",
       navPlans: "Planes",
@@ -581,6 +612,14 @@
   var currencyEl = document.getElementById("currencySelect");
   if (currencyEl) {
     currencyEl.addEventListener("change", function () { applyCurrency(currencyEl.value, true); });
+  }
+  var optionsBtn = document.getElementById("optionsBtn");
+  var optionsPanel = document.getElementById("optionsPanel");
+  if (optionsBtn && optionsPanel) {
+    optionsBtn.addEventListener("click", function () {
+      var open = optionsPanel.classList.toggle("open");
+      optionsBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
   }
   applyLang(detectLang());
 })();

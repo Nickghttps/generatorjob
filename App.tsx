@@ -11,10 +11,10 @@ import AuthBar from './components/AuthBar';
 import { useLang, pick, LanguageSelector, CurrencySelector, Lang } from './i18n';
 
 const STR: Record<Lang, any> = {
- 'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
- 'pt-PT': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', trial:'Modo de teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Crie Vagas de', heroB:'Alto Desempenho', heroSub:'Atraia talentos de nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
- en: { jobs:'Jobs', ranking:'Ranking', interviews:'Interviews', history:'History', themeLight:'Switch to light theme', themeDark:'Switch to dark theme', themeToggle:'Toggle theme', closeMenu:'Close navigation menu', openMenu:'Open navigation menu', trial:'Trial mode', trialTitle:'Limits available in this free trial', jobsLeft:'Jobs left:', analysesLeft:'Analyses left:', heroA:'Create', heroB:'High-Performance Jobs', heroSub:'Attract A-level talent with job descriptions optimized by artificial intelligence.', footer:'AI for recruiters who do not waste time on manual screening.', usageErr:'Error loading trial limits:' },
- es: { jobs:'Vacantes', ranking:'Ranking', interviews:'Entrevistas', history:'Historial', themeLight:'Cambiar a tema claro', themeDark:'Cambiar a tema oscuro', themeToggle:'Alternar tema', closeMenu:'Cerrar menú de navegación', openMenu:'Abrir menú de navegación', trial:'Modo de prueba', trialTitle:'Límites disponibles en esta prueba gratuita', jobsLeft:'Vacantes restantes:', analysesLeft:'Análisis restantes:', heroA:'Crea Vacantes de', heroB:'Alto Rendimiento', heroSub:'Atrae talento de nivel A con descripciones optimizadas por inteligencia artificial.', footer:'IA para reclutadores que no pierden tiempo en selecciones manuales.', usageErr:'Error al cargar los límites de prueba:' },
+ 'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
+ 'pt-PT': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo de teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Crie Vagas de', heroB:'Alto Desempenho', heroSub:'Atraia talentos de nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
+ en: { jobs:'Jobs', ranking:'Ranking', interviews:'Interviews', history:'History', themeLight:'Switch to light theme', themeDark:'Switch to dark theme', themeToggle:'Toggle theme', closeMenu:'Close navigation menu', openMenu:'Open navigation menu', options:'Options', language:'Language', currency:'Currency', theme:'Theme', account:'Company account', navigation:'Navigation', light:'Light', dark:'Dark', trial:'Trial mode', trialTitle:'Limits available in this free trial', jobsLeft:'Jobs left:', analysesLeft:'Analyses left:', heroA:'Create', heroB:'High-Performance Jobs', heroSub:'Attract A-level talent with job descriptions optimized by artificial intelligence.', footer:'AI for recruiters who do not waste time on manual screening.', usageErr:'Error loading trial limits:' },
+ es: { jobs:'Vacantes', ranking:'Ranking', interviews:'Entrevistas', history:'Historial', themeLight:'Cambiar a tema claro', themeDark:'Cambiar a tema oscuro', themeToggle:'Alternar tema', closeMenu:'Cerrar menú de navegación', openMenu:'Abrir menú de navegación', options:'Opciones', language:'Idioma', currency:'Moneda', theme:'Tema', account:'Cuenta de la empresa', navigation:'Navegación', light:'Claro', dark:'Oscuro', trial:'Modo de prueba', trialTitle:'Límites disponibles en esta prueba gratuita', jobsLeft:'Vacantes restantes:', analysesLeft:'Análisis restantes:', heroA:'Crea Vacantes de', heroB:'Alto Rendimiento', heroSub:'Atrae talento de nivel A con descripciones optimizadas por inteligencia artificial.', footer:'IA para reclutadores que no pierden tiempo en selecciones manuales.', usageErr:'Error al cargar los límites de prueba:' },
 };
 
 const getPublicApplicationId = (): string | null => {
@@ -105,33 +105,33 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
       {/* Navigation Header */}
       <header className="bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 sticky top-0 z-50 no-print">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-20">
-            <div 
-              className="flex items-center gap-3 cursor-pointer group" 
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center gap-2 h-16 sm:h-20 min-w-0">
+            <div
+              className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 shrink"
               onClick={() => { setCurrentView('generator'); setPreSelectedJob(''); setIsMobileMenuOpen(false); }}
             >
-              <div className="w-12 h-12 bg-gradient-to-br from-orange-500 to-purple-700 rounded-2xl flex items-center justify-center text-white text-2xl shadow-lg shadow-orange-500/30 group-hover:rotate-6 transition-all duration-300">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-orange-600 to-amber-500 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl shadow-lg shadow-orange-500/30 group-hover:rotate-6 transition-all duration-300">
                 <i className="fas fa-bolt-lightning"></i>
               </div>
-              <span className="text-2xl font-black tracking-tighter uppercase">
+              <span className="text-lg sm:text-2xl font-black tracking-tighter uppercase truncate">
                 <span className="text-slate-900 dark:text-white">Generator</span>
                 <span className="text-orange-500">Job</span>
               </span>
             </div>
-            
-            <nav className="flex items-center gap-3">
-              <div className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1.5 rounded-2xl">
+
+            <nav className="flex items-center gap-2 shrink-0">
+              <div className="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-1.5 rounded-2xl">
                 {navItems.map((item) => (
-                  <button 
+                  <button
                     key={item.id}
                     onClick={() => handleSelectView(item.id)}
                     className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 ${
-                      currentView === item.id 
-                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/40' 
+                      currentView === item.id
+                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/40'
                       : 'text-slate-500 hover:text-orange-500 hover:bg-slate-200 dark:hover:bg-white/10'
                     }`}
                   >
@@ -141,56 +141,74 @@ const App: React.FC = () => {
                 ))}
               </div>
 
-              <div className="w-px h-8 bg-slate-200 dark:bg-slate-800 mx-2 hidden sm:block"></div>
-
-              <LanguageSelector compact />
-              <span className="hidden sm:inline-flex"><CurrencySelector compact /></span>
-              <AuthBar />
-
-              <button 
-                onClick={toggleTheme}
-                aria-label={s.themeToggle}
-                title={isDarkMode ? s.themeLight : s.themeDark}
-                className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-orange-500 hover:scale-110 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
-              >
-                <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'} text-xl`}></i>
-              </button>
-
+              {/* Caixa única de opções: idioma, moeda, tema, conta e navegação */}
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen((prev) => !prev)}
                 aria-label={isMobileMenuOpen ? s.closeMenu : s.openMenu}
-                title={isMobileMenuOpen ? s.closeMenu : s.openMenu}
                 aria-expanded={isMobileMenuOpen}
-                className="md:hidden w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all border border-transparent dark:border-white/10 flex items-center justify-center"
+                className="h-11 sm:h-12 px-3 sm:px-4 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-200 hover:text-orange-500 transition-all border border-transparent dark:border-white/10 flex items-center gap-2 text-xs font-black uppercase tracking-widest"
               >
-                <i className={`fas ${isMobileMenuOpen ? 'fa-xmark' : 'fa-bars'} text-xl`}></i>
+                <i className={`fas ${isMobileMenuOpen ? 'fa-xmark' : 'fa-sliders'} text-base sm:text-lg`}></i>
+                <span>{s.options}</span>
               </button>
             </nav>
           </div>
         </div>
 
-        {/* Mobile Navigation Panel */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-black/95 backdrop-blur-xl animate-fade-in">
-            <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col gap-2">
-              {navItems.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handleSelectView(item.id)}
-                  className={`w-full px-4 py-3.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-3 ${
-                    currentView === item.id
-                      ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/40'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-orange-500 hover:bg-slate-100 dark:hover:bg-white/10'
-                  }`}
-                >
-                  <i className={`fas ${item.icon} w-4 text-center`}></i>
-                  {item.label}
-                </button>
-              ))}
-              <div className="flex items-center justify-between px-4 py-2">
-                <span className="text-xs font-black uppercase tracking-widest text-slate-500">BRL / USD / EUR</span>
-                <CurrencySelector compact />
+          <div className="border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-black/95 backdrop-blur-xl animate-fade-in">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4">
+              <div className="mx-auto w-full max-w-md lg:max-w-none lg:ml-auto lg:w-[420px] rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-4 space-y-4">
+                <div className="lg:hidden">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-2">{s.navigation}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {navItems.map((item) => (
+                      <button
+                        key={item.id}
+                        onClick={() => handleSelectView(item.id)}
+                        className={`px-3 py-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                          currentView === item.id
+                            ? 'bg-orange-500 text-white shadow-lg shadow-orange-500/40'
+                            : 'text-slate-600 dark:text-slate-300 hover:text-orange-500 bg-slate-50 dark:bg-white/5'
+                        }`}
+                      >
+                        <i className={`fas ${item.icon}`}></i>
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block">
+                    <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1.5">{s.language}</span>
+                    <span className="[&>label]:w-full [&_select]:w-full"><LanguageSelector /></span>
+                  </label>
+                  <label className="block">
+                    <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1.5">{s.currency}</span>
+                    <span className="[&>label]:w-full [&_select]:w-full"><CurrencySelector /></span>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{s.theme}</span>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={s.themeToggle}
+                    title={isDarkMode ? s.themeLight : s.themeDark}
+                    className="h-11 px-4 rounded-2xl bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-orange-500 hover:text-orange-500 transition-all border border-transparent dark:border-white/10 flex items-center gap-2 text-xs font-black uppercase tracking-widest"
+                  >
+                    <i className={`fas ${isDarkMode ? 'fa-sun' : 'fa-moon'}`}></i>
+                    {isDarkMode ? s.light : s.dark}
+                  </button>
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1.5">{s.account}</p>
+                  <AuthBar fullWidth />
+                </div>
               </div>
             </div>
           </div>
@@ -198,7 +216,7 @@ const App: React.FC = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 py-12 px-4 sm:px-6 lg:px-8">
+      <main className="flex-1 py-8 sm:py-12 px-3 sm:px-6 lg:px-8 min-w-0">
         <div className="max-w-7xl mx-auto">
           {usage && (
             <div className="flex justify-end mb-6 no-print">
@@ -231,10 +249,10 @@ const App: React.FC = () => {
           {currentView === 'generator' && (
             <div className="space-y-4">
               <div className="text-center mb-16 no-print">
-                <h1 className="text-6xl font-black mb-4 dark:text-white tracking-tighter">
+                <h1 className="text-4xl sm:text-6xl font-black mb-4 dark:text-white tracking-tighter break-words">
                   {s.heroA} <span className="gradient-text">{s.heroB}</span>
                 </h1>
-                <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-xl font-medium">
+                <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-base sm:text-xl font-medium">
                   {s.heroSub}
                 </p>
               </div>
@@ -297,7 +315,7 @@ const App: React.FC = () => {
               href="https://www.linkedin.com/in/nicolasgoncalves223004" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-slate-300 dark:text-slate-700 hover:text-purple-500 transition-colors text-2xl"
+              className="text-slate-300 dark:text-slate-700 hover:text-orange-600 transition-colors text-2xl"
               title="LinkedIn"
             >
               <i className="fab fa-linkedin"></i>

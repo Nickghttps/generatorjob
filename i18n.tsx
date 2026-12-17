@@ -158,13 +158,13 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 export const LanguageSelector: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const { lang, setLang } = useLang();
   return (
-    <label className="relative inline-flex items-center" title="Idioma / Language / Idioma">
+    <label className="relative flex items-center w-full max-w-full min-w-0" title="Idioma / Language / Idioma">
       <i className="fas fa-globe absolute left-3 text-slate-400 text-sm pointer-events-none"></i>
       <select
         aria-label="Idioma / Language"
         value={lang}
         onChange={(e) => setLang(e.target.value as Lang)}
-        className={`${compact ? 'h-10' : 'h-12'} appearance-none rounded-2xl bg-slate-100 dark:bg-white/5 border border-transparent dark:border-white/10 pl-9 pr-7 text-xs font-bold text-slate-600 dark:text-slate-200 cursor-pointer outline-none`}
+        className={`${compact ? 'h-10' : 'h-12'} appearance-none w-full max-w-full min-w-0 rounded-2xl bg-slate-100 dark:bg-white/5 border border-transparent dark:border-white/10 pl-9 pr-7 text-xs font-bold text-slate-600 dark:text-slate-200 cursor-pointer outline-none`}
       >
         {LANGS.map((l) => (
           <option key={l.code} value={l.code}>{compact ? l.short : l.label}</option>
@@ -178,13 +178,13 @@ export const LanguageSelector: React.FC<{ compact?: boolean }> = ({ compact }) =
 export const CurrencySelector: React.FC<{ compact?: boolean }> = ({ compact }) => {
   const { currency, setCurrency } = useLang();
   return (
-    <label className="relative inline-flex items-center" title="Moeda / Currency / Moneda">
+    <label className="relative flex items-center w-full max-w-full min-w-0" title="Moeda / Currency / Moneda">
       <i className="fas fa-coins absolute left-3 text-slate-400 text-sm pointer-events-none"></i>
       <select
         aria-label="Moeda / Currency / Moneda"
         value={currency}
         onChange={(e) => setCurrency(e.target.value as Currency)}
-        className={`${compact ? 'h-10' : 'h-12'} appearance-none rounded-2xl bg-slate-100 dark:bg-white/5 border border-transparent dark:border-white/10 pl-9 pr-7 text-xs font-bold text-slate-600 dark:text-slate-200 cursor-pointer outline-none`}
+        className={`${compact ? 'h-10' : 'h-12'} appearance-none w-full max-w-full min-w-0 rounded-2xl bg-slate-100 dark:bg-white/5 border border-transparent dark:border-white/10 pl-9 pr-7 text-xs font-bold text-slate-600 dark:text-slate-200 cursor-pointer outline-none`}
       >
         {CURRENCIES.map((c) => (
           <option key={c.code} value={c.code}>{compact ? c.code : c.label}</option>
