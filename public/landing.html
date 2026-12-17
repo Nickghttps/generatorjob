@@ -44,7 +44,6 @@
   .pay-card h3{margin-bottom:6px}
   .pay-card p{color:var(--muted);font-size:.95rem}
   .pay-email{font-weight:700;color:var(--ink);word-break:break-all}
-  .try-link{display:block;margin-top:10px;font-size:.9rem;color:var(--muted)}
   .flow{text-align:center;color:var(--muted);max-width:720px;margin:22px auto 0;font-size:.97rem}
   .cta{text-align:center;background:var(--ink);color:#fff;border-radius:18px;padding:52px 24px;margin-bottom:64px}
   .cta p{color:#cbd5e1;margin:10px auto 26px;max-width:520px}
@@ -114,7 +113,6 @@
         <div class="price"><span data-price="single">R$ 29</span> <small data-i18n="perJob">/ vaga</small></div>
         <ul><li data-i18n="single1">1 vaga completa</li><li data-i18n="single2">Até 30 análises de currículo</li><li data-i18n="single3">Link de candidatura próprio</li><li data-i18n="single4">Ideal para uma contratação pontual</li></ul>
         <a class="btn" data-pay-btn="single" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
-        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card featured">
         <span class="tag" data-i18n="tagMostChosen">Mais escolhido</span>
@@ -122,14 +120,12 @@
         <div class="price"><span data-price="essential">R$ 49</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="ess1">5 vagas por mês</li><li data-i18n="ess2">100 análises de currículo</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li><li data-i18n="ess4">Ranking com justificativa</li></ul>
         <a class="btn" data-pay-btn="essential" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
-        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
       <div class="card">
         <h3 data-i18n="planProName">Profissional</h3>
         <div class="price"><span data-price="professional">R$ 99</span> <small data-i18n="perMonth">/ mês</small></div>
         <ul><li data-i18n="pro1">15 vagas por mês</li><li data-i18n="pro2">300 análises de currículo</li><li data-i18n="pro3">Roteiros de entrevista com IA</li><li data-i18n="linkPerJob">Link de candidatura por vaga</li></ul>
         <a class="btn" data-pay-btn="professional" href="#" target="_blank" rel="noopener noreferrer">Assinar</a>
-        <a class="try-link" href="/app" data-i18n="tryFirst">Testar antes</a>
       </div>
     </div>
     <p class="note" data-i18n-html="founderNote">Cliente fundador paga <strong>metade do preço nos 3 primeiros meses</strong> em troca de um depoimento sobre a experiência.</p>
@@ -234,7 +230,6 @@
       single2: "Até 30 análises de currículo",
       single3: "Link de candidatura próprio",
       single4: "Ideal para uma contratação pontual",
-      tryFirst: "Testar antes",
       tagMostChosen: "Mais escolhido",
       planEssentialName: "Essencial",
       perMonth: "/ mês",
@@ -295,7 +290,6 @@
       single2: "Até 30 análises de currículos",
       single3: "Ligação de candidatura própria",
       single4: "Ideal para uma contratação pontual",
-      tryFirst: "Experimentar primeiro",
       tagMostChosen: "O mais escolhido",
       planEssentialName: "Essencial",
       perMonth: "/ mês",
@@ -356,7 +350,6 @@
       single2: "Up to 30 résumé analyses",
       single3: "Your own application link",
       single4: "Ideal for a one-time hire",
-      tryFirst: "Try it first",
       tagMostChosen: "Most popular",
       planEssentialName: "Essential",
       perMonth: "/ month",
@@ -417,7 +410,6 @@
       single2: "Hasta 30 análisis de CV",
       single3: "Tu propio enlace de candidatura",
       single4: "Ideal para una contratación puntual",
-      tryFirst: "Probar primero",
       tagMostChosen: "El más elegido",
       planEssentialName: "Esencial",
       perMonth: "/ mes",
@@ -517,7 +509,7 @@
     for (var i = 0; i < btns.length; i++) {
       var plan = btns[i].getAttribute("data-pay-btn");
       if (currentCurrency === "BRL") {
-        btns[i].href = WHATSAPP_URL;
+        btns[i].href = WHATSAPP_URL + "?text=" + encodeURIComponent(PLAN_NAMES[currentLang][plan] + " — " + formatPrice(PRICES.BRL[plan], "BRL", currentLang) + " (Pix)");
         btns[i].textContent = I18N[currentLang].payBtnPix + " — " + formatPrice(PRICES.BRL[plan], "BRL", currentLang);
       } else {
         btns[i].href = paypalUrl(plan, currentCurrency);

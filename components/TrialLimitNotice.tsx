@@ -23,6 +23,7 @@ const STR_PT_BR = {
   payMethods: 'Pagamento sem cartão: Pix (Brasil), PayPal (dólar/euro) ou USDT a combinar. Escolha o plano, pague e avise a gente: confirmamos e liberamos o acesso.',
   paypalTo: 'PayPal: {email}',
   payBtn: 'Pagar {plan} com PayPal — {price}',
+  payBtnPix: 'Assinar {plan} via Pix — {price}',
   planNames: { single: 'GeneratorJob Avulso', essential: 'GeneratorJob Essencial (mensal)', professional: 'GeneratorJob Profissional (mensal)' },
   planShort: { single: 'Avulso', essential: 'Essencial', professional: 'Profissional' },
   whatsappCta: 'Conhecer planos no WhatsApp',
@@ -49,6 +50,7 @@ const STR: Record<Lang, Str> = {
     payMethods: 'Pagamento sem cartão: Pix (Brasil), PayPal (dólares/euros) ou USDT a combinar. Escolha o plano, pague e avise-nos: confirmamos e libertamos o acesso.',
     paypalTo: 'PayPal: {email}',
     payBtn: 'Pagar {plan} com PayPal — {price}',
+    payBtnPix: 'Assinar {plan} via Pix — {price}',
     planNames: { single: 'GeneratorJob Pontual', essential: 'GeneratorJob Essencial (mensal)', professional: 'GeneratorJob Profissional (mensal)' },
     planShort: { single: 'Pontual', essential: 'Essencial', professional: 'Profissional' },
     whatsappCta: 'Conhecer planos no WhatsApp',
@@ -72,6 +74,7 @@ const STR: Record<Lang, Str> = {
     payMethods: 'Pay without a card: Pix (Brazil), PayPal (USD/EUR) or USDT by arrangement. Pick a plan, pay, and let us know: we confirm and activate your access.',
     paypalTo: 'PayPal: {email}',
     payBtn: 'Pay {plan} with PayPal — {price}',
+    payBtnPix: 'Subscribe to {plan} via Pix — {price}',
     planNames: { single: 'GeneratorJob One-off', essential: 'GeneratorJob Essential (monthly)', professional: 'GeneratorJob Professional (monthly)' },
     planShort: { single: 'One-off', essential: 'Essential', professional: 'Professional' },
     whatsappCta: 'See plans on WhatsApp',
@@ -95,6 +98,7 @@ const STR: Record<Lang, Str> = {
     payMethods: 'Pago sin tarjeta: Pix (Brasil), PayPal (dólares/euros) o USDT a acordar. Elige el plan, paga y avísanos: confirmamos y activamos tu acceso.',
     paypalTo: 'PayPal: {email}',
     payBtn: 'Pagar {plan} con PayPal — {price}',
+    payBtnPix: 'Contratar {plan} vía Pix — {price}',
     planNames: { single: 'GeneratorJob Puntual', essential: 'GeneratorJob Esencial (mensual)', professional: 'GeneratorJob Profesional (mensual)' },
     planShort: { single: 'Puntual', essential: 'Esencial', professional: 'Profesional' },
     whatsappCta: 'Conocer planes en WhatsApp',
@@ -145,26 +149,30 @@ const TrialLimitNotice: React.FC<TrialLimitNoticeProps> = ({ type }) => {
         <p>{s.planFounder}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{billingNote(lang, currency)}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">{s.payMethods}</p>
-        {currency !== 'BRL' && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {(['single', 'essential', 'professional'] as const).map((plan) => (
+        <div className="flex flex-wrap gap-2 pt-1">
+          {(['single', 'essential', 'professional'] as const).map((plan) => {
+            const price = formatPrice(prices[plan], currency, lang);
+            const isPix = currency === 'BRL';
+            const href = isPix
+              ? `https://wa.me/5532991404161?text=${encodeURIComponent(`${s.planNames[plan]} — ${price} (Pix)`)}`
+              : paypalUrl(s.planNames[plan], prices[plan], currency);
+            const label = (isPix ? s.payBtnPix : s.payBtn)
+              .replace('{plan}', s.planShort[plan])
+              .replace('{price}', price);
+            return (
               <a
                 key={plan}
-                href={paypalUrl(s.planNames[plan], prices[plan], currency)}
+                href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-2 rounded-lg bg-[#0070ba] hover:bg-[#005ea6] text-white text-[11px] font-black uppercase tracking-wider transition-all inline-flex items-center gap-1.5"
+                className={`px-3 py-2 rounded-lg text-white text-[11px] font-black uppercase tracking-wider transition-all inline-flex items-center gap-1.5 ${isPix ? 'bg-green-600 hover:bg-green-500' : 'bg-[#0070ba] hover:bg-[#005ea6]'}`}
               >
-                <i className="fab fa-paypal"></i>
-                <span>
-                  {s.payBtn
-                    .replace('{plan}', s.planShort[plan])
-                    .replace('{price}', formatPrice(prices[plan], currency, lang))}
-                </span>
+                <i className={isPix ? 'fab fa-whatsapp' : 'fab fa-paypal'}></i>
+                <span>{label}</span>
               </a>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
         <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
           {s.paypalTo.replace('{email}', PAYPAL_EMAIL)}
         </p>
