@@ -609,9 +609,9 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
             />
           </div>
 
-          <div className="space-y-3 md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="space-y-3">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.locationOpt}</label>
+          <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="flex flex-col gap-3">
+              <label className="flex items-end md:min-h-8 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.locationOpt}</label>
               <input
                 type="text"
                 className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold"
@@ -621,8 +621,8 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
               />
             </div>
 
-            <div className="space-y-3">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.workModelOpt}</label>
+            <div className="flex flex-col gap-3">
+              <label className="flex items-end md:min-h-8 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.workModelOpt}</label>
               <select
                 className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold cursor-pointer appearance-none"
                 value={form.workModel}
@@ -635,8 +635,8 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
               </select>
             </div>
 
-            <div className="space-y-3">
-              <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.salaryOpt}</label>
+            <div className="flex flex-col gap-3">
+              <label className="flex items-end md:min-h-8 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.salaryOpt}</label>
               <input
                 type="text"
                 className="w-full px-5 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold"
