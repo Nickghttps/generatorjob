@@ -36,6 +36,8 @@ import {
   buildGoogleAuthUrl,
   exchangeCodeForProfile,
 } from './server-lib/google-auth';
+import { rateLimit } from './server-lib/rate-limit';
+import { sessionSecret } from './server-lib/session-secret';
 import multer from 'multer';
 import { extractText } from 'unpdf';
 import mammoth from 'mammoth';
@@ -94,7 +96,7 @@ type MsgKey =
   | 'pendingTrial' | 'pendingDaily' | 'pendingError' | 'applicationReceived'
   | 'applicationSendFailed' | 'applicationNotFound' | 'roleRequired' | 'dailyInterviews'
   | 'invalidEmail' | 'passwordMin' | 'companyNameRequired' | 'accountExists'
-  | 'registerFailed' | 'invalidCredentials' | 'loginFailed'
+  | 'registerFailed' | 'invalidCredentials' | 'loginFailed' | 'tooManyAttempts'
   | 'historyLoginRequired' | 'historyLoadFailed' | 'applyHere' | 'historyAnalysisTitle'
   | 'profileInvalid' | 'profileLoginRequired' | 'profileSaveFailed';
 
@@ -139,6 +141,7 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     registerFailed: 'Não foi possível criar a conta agora.',
     invalidCredentials: 'E-mail ou senha incorretos.',
     loginFailed: 'Não foi possível entrar agora.',
+    tooManyAttempts: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
     historyLoginRequired: 'Faça login para ver seu histórico.',
     historyLoadFailed: 'Não foi possível carregar o histórico.',
     applyHere: 'Candidate-se',
@@ -187,6 +190,7 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     registerFailed: 'Não foi possível criar a conta agora.',
     invalidCredentials: 'E-mail ou palavra-passe incorretos.',
     loginFailed: 'Não foi possível iniciar sessão agora.',
+    tooManyAttempts: 'Demasiadas tentativas seguidas. Aguarde alguns minutos e tente novamente.',
     historyLoginRequired: 'Inicie sessão para ver o seu histórico.',
     historyLoadFailed: 'Não foi possível carregar o histórico.',
     applyHere: 'Candidate-se',
@@ -235,6 +239,7 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     registerFailed: 'Could not create the account right now.',
     invalidCredentials: 'Incorrect email or password.',
     loginFailed: 'Could not sign in right now.',
+    tooManyAttempts: 'Too many attempts in a row. Wait a few minutes and try again.',
     historyLoginRequired: 'Sign in to see your history.',
     historyLoadFailed: 'Could not load your history.',
     applyHere: 'Apply here',
@@ -283,6 +288,7 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     registerFailed: 'No se pudo crear la cuenta ahora.',
     invalidCredentials: 'Correo o contraseña incorrectos.',
     loginFailed: 'No se pudo iniciar sesión ahora.',
+    tooManyAttempts: 'Demasiados intentos seguidos. Espera unos minutos e inténtalo de nuevo.',
     historyLoginRequired: 'Inicia sesión para ver tu historial.',
     historyLoadFailed: 'No se pudo cargar el historial.',
     applyHere: 'Postúlate aquí',
@@ -1862,7 +1868,15 @@ const sanitizeProfile = (raw: any): CompanyProfile | null => {
   return profile;
 };
 
-app.post('/api/auth/register', async (req: Request, res: Response) => {
+// Freio contra tentativa repetida de senha/cadastro: 20 por IP a cada
+// 15 minutos em cada rota (mesmo padrão do StockTalk).
+const authLimiter = rateLimit({
+  max: 20,
+  windowMs: 15 * 60 * 1000,
+  message: (req: Request) => msg(resolveLang(req), 'tooManyAttempts'),
+});
+
+app.post('/api/auth/register', authLimiter, async (req: Request, res: Response) => {
   const lang = resolveLang(req);
   try {
     const { email, password, companyName, profile: rawProfile } = req.body || {};
@@ -1889,7 +1903,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/auth/login', async (req: Request, res: Response) => {
+app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => {
   const lang = resolveLang(req);
   try {
     const { email, password } = req.body || {};
@@ -2014,6 +2028,9 @@ app.get('/api/history', async (req: Request, res: Response) => {
 
 // Vite Dev Server or Production Static Serving
 async function startServer() {
+  // Resolve o segredo já no boot: se SESSION_SECRET faltar, o aviso
+  // aparece no log de subida, não só no primeiro login.
+  sessionSecret();
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

@@ -13,6 +13,7 @@
 
 import crypto from 'crypto';
 import fs from 'fs';
+import { sessionSecret } from './session-secret';
 import path from 'path';
 
 export interface CompanyProfile {
@@ -123,8 +124,8 @@ export const verifyPassword = (password: string, stored: string): boolean => {
 };
 
 // ---- sessão (cookie assinado) ----
-const sessionSecret = () =>
-  process.env.SESSION_SECRET || process.env.VISITOR_TOKEN_SECRET || 'dev-only-secret';
+// O segredo vem de ./session-secret: variável de ambiente ou, sem ela,
+// aleatório por boot — nunca um valor fixo conhecido do código.
 
 export const createSessionToken = (companyId: string): string => {
   const payload = Buffer.from(

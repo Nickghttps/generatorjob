@@ -11,6 +11,7 @@
 //   a sessão da empresa.
 
 import crypto from 'crypto';
+import { sessionSecret } from './session-secret';
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -43,8 +44,8 @@ export const googleRedirectUri = (req: {
 };
 
 // ---- state + nonce em cookie assinado (anti-CSRF) ----
-const stateSecret = () =>
-  process.env.SESSION_SECRET || process.env.VISITOR_TOKEN_SECRET || 'dev-only-secret';
+// Mesmo segredo da sessão (./session-secret), sem fallback conhecido.
+const stateSecret = sessionSecret;
 
 export interface OAuthState {
   state: string;
