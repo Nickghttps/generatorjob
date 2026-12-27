@@ -5,13 +5,17 @@ import {
   analyzeResume,
   deleteServerApplication,
   fetchMyApplications,
+  fetchMyJobs,
 } from '../services/geminiService';
-import { CandidateAnalysis, InterviewPrefill, JobDescription, UsageStatus } from '../types';
+import { AuthCompany, CandidateAnalysis, InterviewPrefill, MyJob, UsageStatus } from '../types';
+import AuthBar from './AuthBar';
 import TrialLimitNotice from './TrialLimitNotice';
 import { Lang, pick, useLang } from '../i18n';
 
 interface ResumeAnalyzerProps {
-  preFilledJob?: string;
+  company?: AuthCompany | null;
+  onCompanyChange?: (company: AuthCompany | null) => void;
+  preSelectedJob?: MyJob | null;
   onCandidateSelect?: (prefill: InterviewPrefill | null) => void;
   onInterviewClick?: (prefill: InterviewPrefill) => void;
   usage?: UsageStatus | null;
@@ -25,7 +29,13 @@ const STR_PT_BR = {
   syncUpdated: 'Candidaturas recebidas atualizadas no Ranking.',
   syncNone: 'Nenhuma candidatura recebida por link público ainda.',
   syncError: 'Não foi possível atualizar as candidaturas no momento.',
-  fillFields: 'Por favor, preencha o nome do candidato, descrição da vaga e currículo.',
+  fillFields: 'Selecione a vaga, informe o nome do candidato e cole o currículo.',
+  loginGateTitle: 'Entre na conta da empresa para analisar candidatos',
+  loginGateDesc: 'Os candidatos ficam amarrados a uma vaga específica da sua empresa e só aparecem para quem está logado nessa conta.',
+  selectJob: 'Vaga desta análise *',
+  selectJobPh: 'Selecione a vaga...',
+  noJobs: 'Nenhuma vaga salva nesta empresa ainda. Gere uma vaga primeiro; depois ela aparece aqui para receber candidatos.',
+  candidatesFor: (title: string) => `Candidatos de: ${title}`,
   analysisSuccess: (name: string) => `Análise concluída com sucesso para ${name}!`,
   analysisError: 'Erro ao realizar a análise do currículo. Tente novamente.',
   manualEntry: 'Entrada Manual',
@@ -54,7 +64,7 @@ const STR_PT_BR = {
   refresh: 'Atualizar',
   refreshTitle: 'Atualizar candidaturas recebidas pelos links públicos',
   searchPh: 'Pesquisar...',
-  filterAllJobs: 'Filtro: Todas Vagas',
+  filterAllJobs: 'Selecione uma vaga',
   pendingTitle: 'Seu teste gratuito de análises terminou — candidaturas continuam sendo guardadas',
   pendingDesc: 'Novas candidaturas recebidas pelo link público continuam entrando no Ranking como "Aguardando análise", sem consumir IA. Entre em contato para conhecer os planos.',
   knowPlans: 'Conhecer planos',
@@ -102,7 +112,13 @@ const STR: Record<Lang, Str> = {
     syncUpdated: 'Candidaturas recebidas atualizadas no Ranking.',
     syncNone: 'Ainda não há candidaturas recebidas por ligação pública.',
     syncError: 'Não foi possível atualizar as candidaturas neste momento.',
-    fillFields: 'Preencha o nome do candidato, a descrição da vaga e o currículo.',
+    fillFields: 'Selecione a vaga, indique o nome do candidato e cole o currículo.',
+    loginGateTitle: 'Inicie sessão na conta da empresa para analisar candidatos',
+    loginGateDesc: 'Os candidatos ficam ligados a uma vaga específica da sua empresa e só aparecem para quem tem sessão iniciada nessa conta.',
+    selectJob: 'Vaga desta análise *',
+    selectJobPh: 'Selecione a vaga...',
+    noJobs: 'Ainda não há vagas guardadas nesta empresa. Gere uma vaga primeiro; depois ela aparece aqui para receber candidatos.',
+    candidatesFor: (title) => `Candidatos de: ${title}`,
     analysisSuccess: (name) => `Análise concluída com sucesso para ${name}!`,
     analysisError: 'Erro ao realizar a análise do currículo. Tente novamente.',
     manualEntry: 'Entrada Manual',
@@ -131,7 +147,7 @@ const STR: Record<Lang, Str> = {
     refresh: 'Atualizar',
     refreshTitle: 'Atualizar candidaturas recebidas pelas ligações públicas',
     searchPh: 'Pesquisar...',
-    filterAllJobs: 'Filtro: Todas as Vagas',
+    filterAllJobs: 'Selecione uma vaga',
     pendingTitle: 'O seu teste gratuito de análises terminou — as candidaturas continuam a ser guardadas',
     pendingDesc: 'Novas candidaturas recebidas pela ligação pública continuam a entrar no Ranking como "A aguardar análise", sem consumir IA. Entre em contacto para conhecer os planos.',
     knowPlans: 'Conhecer planos',
@@ -176,7 +192,13 @@ const STR: Record<Lang, Str> = {
     syncUpdated: 'Received applications updated in the Ranking.',
     syncNone: 'No applications received through a public link yet.',
     syncError: 'Could not update applications right now.',
-    fillFields: 'Please fill in the candidate name, job description and résumé.',
+    fillFields: 'Select the job, enter the candidate name and paste the résumé.',
+    loginGateTitle: 'Sign in to your company account to analyze candidates',
+    loginGateDesc: 'Candidates are tied to a specific job from your company and only appear to people signed in to that account.',
+    selectJob: 'Job for this analysis *',
+    selectJobPh: 'Select the job...',
+    noJobs: 'No jobs saved for this company yet. Generate a job first; then it will appear here to receive candidates.',
+    candidatesFor: (title) => `Candidates for: ${title}`,
     analysisSuccess: (name) => `Analysis completed successfully for ${name}!`,
     analysisError: 'Error analyzing the résumé. Please try again.',
     manualEntry: 'Manual Entry',
@@ -205,7 +227,7 @@ const STR: Record<Lang, Str> = {
     refresh: 'Refresh',
     refreshTitle: 'Update applications received through public links',
     searchPh: 'Search...',
-    filterAllJobs: 'Filter: All Jobs',
+    filterAllJobs: 'Select a job',
     pendingTitle: 'Your free analysis trial has ended — applications are still being saved',
     pendingDesc: 'New applications received through the public link keep entering the Ranking as "Awaiting analysis", without using AI. Get in touch to see the plans.',
     knowPlans: 'See plans',
@@ -251,7 +273,13 @@ const STR: Record<Lang, Str> = {
     syncUpdated: 'Postulaciones recibidas actualizadas en el Ranking.',
     syncNone: 'Aún no hay postulaciones recibidas por enlace público.',
     syncError: 'No se pudieron actualizar las postulaciones en este momento.',
-    fillFields: 'Completa el nombre del candidato, la descripción de la vacante y el currículum.',
+    fillFields: 'Selecciona la vacante, indica el nombre del candidato y pega el currículum.',
+    loginGateTitle: 'Inicia sesión en la cuenta de la empresa para analizar candidatos',
+    loginGateDesc: 'Los candidatos quedan vinculados a una vacante específica de tu empresa y solo aparecen para quien tiene sesión iniciada en esa cuenta.',
+    selectJob: 'Vacante de este análisis *',
+    selectJobPh: 'Selecciona la vacante...',
+    noJobs: 'Aún no hay vacantes guardadas en esta empresa. Genera una vacante primero; luego aparecerá aquí para recibir candidatos.',
+    candidatesFor: (title) => `Candidatos de: ${title}`,
     analysisSuccess: (name) => `¡Análisis completado con éxito para ${name}!`,
     analysisError: 'Error al analizar el currículum. Inténtalo de nuevo.',
     manualEntry: 'Entrada Manual',
@@ -280,7 +308,7 @@ const STR: Record<Lang, Str> = {
     refresh: 'Actualizar',
     refreshTitle: 'Actualizar postulaciones recibidas por los enlaces públicos',
     searchPh: 'Buscar...',
-    filterAllJobs: 'Filtro: Todas las Vacantes',
+    filterAllJobs: 'Selecciona una vacante',
     pendingTitle: 'Tu prueba gratuita de análisis terminó — las postulaciones siguen guardándose',
     pendingDesc: 'Las nuevas postulaciones recibidas por el enlace público siguen entrando en el Ranking como "Esperando análisis", sin consumir IA. Contáctanos para conocer los planes.',
     knowPlans: 'Conocer planes',
@@ -340,7 +368,9 @@ const buildInterviewPrefill = (candidate: CandidateAnalysis, s: Str): InterviewP
 };
 
 const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
-  preFilledJob,
+  company,
+  onCompanyChange,
+  preSelectedJob,
   onCandidateSelect,
   onInterviewClick,
   usage,
@@ -354,14 +384,14 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
   const [selectedCandidate, setSelectedCandidate] = useState<CandidateAnalysis | null>(null);
   const [activeCandidateId, setActiveCandidateId] = useState<string | null>(null);
   const [quotaErrorType, setQuotaErrorType] = useState<'resumes' | 'daily' | null>(null);
-  const [jobText, setJobText] = useState(preFilledJob || '');
+  const [jobText, setJobText] = useState(preSelectedJob?.jobText || '');
   const [resumeText, setResumeText] = useState('');
   const [candidateName, setCandidateName] = useState('');
   
   const [candidateHistory, setCandidateHistory] = useState<CandidateAnalysis[]>([]);
-  const [jobHistory, setJobHistory] = useState<JobDescription[]>([]);
+  const [jobHistory, setJobHistory] = useState<MyJob[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedJobId, setSelectedJobId] = useState<string>('all');
+  const [selectedJobId, setSelectedJobId] = useState<string>(preSelectedJob?.publicId || '');
   const [syncingApplications, setSyncingApplications] = useState(false);
   const [hasPendingTrialLimit, setHasPendingTrialLimit] = useState(false);
 
@@ -374,68 +404,45 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
 
   const syncIncomingApplications = useCallback(
     async (notify = false) => {
+      if (!company) return;
       setSyncingApplications(true);
       try {
-        const res = await fetchMyApplications();
+        const [res, jobs] = await Promise.all([fetchMyApplications(), fetchMyJobs()]);
         setHasPendingTrialLimit(res.hasPendingTrialLimit);
-        setCandidateHistory((prev) => {
-          let base = prev;
-          if (base.length === 0) {
-            try {
-              const saved = localStorage.getItem('recruitai_candidate_history');
-              if (saved) base = JSON.parse(saved);
-            } catch {
-              base = prev;
-            }
-          }
-          const serverMap = new Map(res.applications.map((item) => [item.id, item]));
-          const merged = [
-            ...res.applications,
-            ...base.filter((item) => item.source !== 'Link Público' && !serverMap.has(item.id)),
-          ];
-          localStorage.setItem('recruitai_candidate_history', JSON.stringify(merged));
-          return merged;
+        setCandidateHistory(res.applications);
+        setJobHistory(jobs);
+        setSelectedJobId((prev) => {
+          if (prev && jobs.some((j) => j.publicId === prev)) return prev;
+          if (preSelectedJob && jobs.some((j) => j.publicId === preSelectedJob.publicId)) return preSelectedJob.publicId;
+          return jobs[0]?.publicId || '';
         });
         await onRefreshUsage?.();
         if (notify) {
-          showFeedback(
-            res.applications.length > 0
-              ? s.syncUpdated
-              : s.syncNone,
-            'info'
-          );
+          showFeedback(res.applications.length > 0 ? s.syncUpdated : s.syncNone, 'info');
         }
       } catch (err) {
         console.warn('Failed to sync applications:', err);
-        if (notify) {
-          showFeedback(s.syncError, 'error');
-        }
+        if (notify) showFeedback(s.syncError, 'error');
       } finally {
         setSyncingApplications(false);
       }
     },
-    [onRefreshUsage, s]
+    [company, onRefreshUsage, preSelectedJob, s]
   );
 
   useEffect(() => {
-    if (preFilledJob) setJobText(preFilledJob);
-    
-    const savedCandidates = localStorage.getItem('recruitai_candidate_history');
-    if (savedCandidates) {
-      try {
-        setCandidateHistory(JSON.parse(savedCandidates));
-      } catch (e) { console.error(e); }
+    if (preSelectedJob) {
+      setJobText(preSelectedJob.jobText);
+      setSelectedJobId(preSelectedJob.publicId);
     }
-
-    const savedJobs = localStorage.getItem('recruitai_job_history');
-    if (savedJobs) {
-      try {
-        setJobHistory(JSON.parse(savedJobs));
-      } catch (e) { console.error(e); }
+    if (!company) {
+      setCandidateHistory([]);
+      setJobHistory([]);
+      setResult(null);
+      return;
     }
-
     syncIncomingApplications(false);
-  }, [preFilledJob, syncIncomingApplications]);
+  }, [company, preSelectedJob, syncIncomingApplications]);
 
   const limitReachedType: 'resumes' | 'daily' | null =
     usage?.resumesRemaining === 0
@@ -444,32 +451,25 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
       ? 'daily'
       : quotaErrorType;
 
+  const selectedJob = jobHistory.find((j) => j.publicId === selectedJobId) || preSelectedJob || null;
+
   const handleAnalyze = async () => {
     if (limitReachedType) return;
-    if (!jobText.trim() || !resumeText.trim() || !candidateName.trim()) {
+    if (!selectedJob || !resumeText.trim() || !candidateName.trim()) {
       showFeedback(s.fillFields, 'error');
       return;
     }
     setLoading(true);
     setFeedback(null);
     try {
-      const res = await analyzeResume(jobText, resumeText);
+      const res = await analyzeResume(selectedJob.publicId, candidateName.trim(), resumeText);
 
-      const newAnalysis: CandidateAnalysis = {
-        ...res,
-        id: crypto.randomUUID(),
-        candidateName: candidateName.trim(),
-        jobTitle: jobText.split('\n')[0].substring(0, 50),
-        timestamp: Date.now(),
-        source: 'Manual'
-      };
+      const newAnalysis: CandidateAnalysis = { ...res };
 
       setResult(newAnalysis);
       setActiveCandidateId(newAnalysis.id);
       onCandidateSelect?.(buildInterviewPrefill(newAnalysis, s));
-      const updatedHistory = [newAnalysis, ...candidateHistory];
-      setCandidateHistory(updatedHistory);
-      localStorage.setItem('recruitai_candidate_history', JSON.stringify(updatedHistory));
+      setCandidateHistory((prev) => [newAnalysis, ...prev.filter((c) => c.id !== newAnalysis.id)]);
       showFeedback(s.analysisSuccess(candidateName), 'success');
     } catch (error: any) {
       if (error instanceof ApiQuotaError) {
@@ -494,14 +494,13 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
     const target = candidateHistory.find(c => c.id === id);
     const updated = candidateHistory.filter(c => c.id !== id);
     setCandidateHistory(updated);
-    localStorage.setItem('recruitai_candidate_history', JSON.stringify(updated));
     if (selectedCandidate?.id === id) setSelectedCandidate(null);
     if (result?.id === id) setResult(null);
     if (activeCandidateId === id) {
       setActiveCandidateId(null);
       onCandidateSelect?.(null);
     }
-    if (target?.source === 'Link Público') {
+    if (target) {
       deleteServerApplication(id).catch(() => undefined);
     }
   };
@@ -510,9 +509,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
     .filter(c => {
       const matchesSearch = c.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) || 
                            c.jobTitle.toLowerCase().includes(searchTerm.toLowerCase());
-      if (selectedJobId === 'all') return matchesSearch;
-      const targetJob = jobHistory.find(j => j.id === selectedJobId);
-      return matchesSearch && (targetJob ? c.jobTitle.toLowerCase().includes(targetJob.title.toLowerCase()) : true);
+      return matchesSearch && Boolean(selectedJobId) && c.publicJobId === selectedJobId;
     })
     .sort((a, b) => {
       const aPending = a.status === 'pending';
@@ -525,6 +522,23 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
   const showPendingTrialAlert =
     hasPendingTrialLimit ||
     candidateHistory.some((c) => c.status === 'pending' && c.pendingReason === 'trial_limit');
+
+  if (!company) {
+    return (
+      <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 p-10 md:p-14 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-6 animate-fade-in">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-orange-500 text-white flex items-center justify-center text-2xl shadow-lg shadow-orange-500/30">
+          <i className="fas fa-lock"></i>
+        </div>
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{s.loginGateTitle}</h2>
+          <p className="text-slate-500 dark:text-slate-400 font-medium mt-3 leading-relaxed">{s.loginGateDesc}</p>
+        </div>
+        <div className="max-w-sm mx-auto">
+          <AuthBar fullWidth company={company} onCompanyChange={onCompanyChange} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-16 pb-24">
@@ -570,7 +584,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
              </div>
           </div>
           <div className="w-full md:w-1/3">
-             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">{s.context}</label>
+             <label className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[0.3em] mb-4 block ml-1">{s.selectJob}</label>
               <select 
                 onChange={(e) => {
                   const job = jobHistory.find(j => j.id === e.target.value);
@@ -596,8 +610,9 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
           <textarea
             className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 outline-none resize-none text-sm font-medium"
             placeholder={s.jobDescPh}
-            value={jobText}
-            onChange={e => setJobText(e.target.value)}
+            value={selectedJob?.jobText || jobText}
+            readOnly
+            aria-readonly="true"
           />
           <textarea
             className="w-full h-80 px-8 py-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-600/10 outline-none resize-none text-sm font-medium"
@@ -606,6 +621,12 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
             onChange={e => setResumeText(e.target.value)}
           />
         </div>
+
+        {jobHistory.length === 0 && (
+          <div className="mt-8 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/40 px-5 py-4 text-sm font-medium text-amber-800 dark:text-amber-300">
+            <i className="fas fa-triangle-exclamation mr-2"></i>{s.noJobs}
+          </div>
+        )}
 
         <div className="mt-8 flex items-center justify-center gap-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl px-5 py-3 max-w-xl mx-auto text-center">
           <i className="fas fa-shield-halved text-orange-600 shrink-0"></i>
@@ -750,7 +771,7 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                <div className="w-12 h-12 bg-orange-500 rounded-2xl flex items-center justify-center text-white"><i className="fas fa-medal"></i></div>
                {s.rankingTitle}
             </h3>
-            <p className="text-slate-500 font-medium">{s.rankingSubtitle}</p>
+            <p className="text-slate-500 font-medium">{selectedJob ? s.candidatesFor(`${selectedJob.title} — ${selectedJob.companyName}`) : s.rankingSubtitle}</p>
           </div>
           <div className="flex flex-wrap gap-3 w-full xl:w-auto">
              <button
@@ -775,8 +796,8 @@ const ResumeAnalyzer: React.FC<ResumeAnalyzerProps> = ({
                 value={selectedJobId}
                 onChange={e => setSelectedJobId(e.target.value)}
              >
-                <option value="all">{s.filterAllJobs}</option>
-                {jobHistory.map(j => <option key={j.id} value={j.id}>{j.title}</option>)}
+                <option value="">{s.filterAllJobs}</option>
+                {jobHistory.map(j => <option key={j.publicId} value={j.publicId}>{j.title} — {j.companyName}</option>)}
              </select>
           </div>
         </div>

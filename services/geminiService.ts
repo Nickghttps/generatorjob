@@ -6,6 +6,8 @@ import {
   UsageStatus,
   PublicJobInfo,
   ServerApplicationsResponse,
+  MyJob,
+  CandidateAnalysis,
 } from '../types';
 import { currentLang, pick, type Lang } from '../i18n';
 
@@ -194,7 +196,29 @@ export const generateLinkedInPost = async (
   return data.post || '';
 };
 
-export const analyzeResume = async (jobText: string, resumeText: string): Promise<AnalysisResult> => {
+export const fetchMyJobs = async (): Promise<MyJob[]> => {
+  await ensureVisitorInitialized();
+  const response = await fetch('/api/jobs/mine', {
+    method: 'GET',
+    credentials: 'include',
+    headers: {
+      ...langHeaders(),
+      ...(inMemoryVisitorToken ? { 'X-Visitor-Token': inMemoryVisitorToken } : {}),
+    },
+    cache: 'no-store',
+  });
+  if (!response.ok) {
+    await parseApiError(response, fallbackMsg('applications'));
+  }
+  const data = await response.json();
+  return Array.isArray(data.jobs) ? data.jobs : [];
+};
+
+export const analyzeResume = async (
+  publicJobId: string,
+  candidateName: string,
+  resumeText: string
+): Promise<CandidateAnalysis> => {
   await ensureVisitorInitialized();
   const response = await fetch('/api/resumes/analyze', {
     method: 'POST',
@@ -204,7 +228,7 @@ export const analyzeResume = async (jobText: string, resumeText: string): Promis
       ...langHeaders(),
       ...(inMemoryVisitorToken ? { 'X-Visitor-Token': inMemoryVisitorToken } : {}),
     },
-    body: JSON.stringify({ jobText, resumeText, lang: currentLang() }),
+    body: JSON.stringify({ publicJobId, candidateName, resumeText, lang: currentLang() }),
   });
 
   if (!response.ok) {
@@ -283,7 +307,7 @@ export const fetchMyApplications = async (): Promise<ServerApplicationsResponse>
   });
 
   if (!response.ok) {
-    throw new Error(fallbackMsg('applications'));
+    await parseApiError(response, fallbackMsg('applications'));
   }
 
   return response.json();

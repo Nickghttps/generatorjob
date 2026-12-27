@@ -1,12 +1,13 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { ApiQuotaError, generateJobDescription, generateLinkedInPost } from '../services/geminiService';
-import { JobDescription, UsageStatus } from '../types';
+import { AuthCompany, JobDescription, MyJob, UsageStatus } from '../types';
 import TrialLimitNotice from './TrialLimitNotice';
 import { Lang, pick, useLang } from '../i18n';
 
 interface JobGeneratorProps {
-  onAnalyzeClick: (jobText: string) => void;
+  company?: AuthCompany | null;
+  onAnalyzeClick: (job: MyJob | null) => void;
   usage?: UsageStatus | null;
   onUsageUpdate?: (usage: UsageStatus) => void;
   onRefreshUsage?: () => Promise<void>;
@@ -25,8 +26,9 @@ const STR_PT_BR = {
   mid: 'Pleno',
   senior: 'Sênior',
   specialist: 'Especialista',
-  companyOpt: 'Empresa (Opcional)',
+  companyOpt: 'Empresa *',
   companyPh: 'Ex: TechNova Brasil',
+  companyRequired: 'Informe o nome da empresa para gerar a vaga e analisar candidatos.',
   locationOpt: 'Local (Opcional)',
   locationPh: 'Ex: São Paulo - SP',
   workModelOpt: 'Modelo de trabalho (Opcional)',
@@ -73,13 +75,13 @@ const STR_PT_BR = {
   copyTextLink: 'Copiar texto + link',
   linkedinPost: 'Post Otimizado para LinkedIn',
   copyPost: 'Copiar Post',
-  publishNow: 'Publicar Agora',
-  analyzeCandidates: 'Analisar Candidatos',
+  publishNow: 'Publicar no LinkedIn',
+  analyzeCandidates: 'Analisar Candidatos desta vaga',
   cancelled: 'Geração cancelada.',
   successBoth: 'Vaga e post do LinkedIn gerados com sucesso!',
   successNoPost: 'Vaga gerada, mas não foi possível gerar o post do LinkedIn.',
   errorGenerate: 'Erro ao gerar descrição. Verifique a conexão e tente novamente.',
-  published: (title: string) => `Vaga "${title}" publicada com sucesso no LinkedIn!`,
+  published: (_title: string) => 'Post copiado e LinkedIn aberto: cole o texto e confirme a publicação por lá.',
   linkCopied: 'Link de candidatura copiado!',
   textCopied: 'Texto sugerido com o link copiado!',
   postCopied: 'Post do LinkedIn copiado para a área de transferência!',
@@ -105,8 +107,9 @@ const STR: Record<Lang, Str> = {
     mid: 'Intermédio',
     senior: 'Sénior',
     specialist: 'Especialista',
-    companyOpt: 'Empresa (Opcional)',
+    companyOpt: 'Empresa *',
     companyPh: 'Ex.: TechNova Portugal',
+    companyRequired: 'Indique o nome da empresa para gerar a vaga e analisar candidatos.',
     locationOpt: 'Local (Opcional)',
     locationPh: 'Ex.: Lisboa',
     workModelOpt: 'Modelo de trabalho (Opcional)',
@@ -153,13 +156,13 @@ const STR: Record<Lang, Str> = {
     copyTextLink: 'Copiar texto + ligação',
     linkedinPost: 'Publicação Otimizada para o LinkedIn',
     copyPost: 'Copiar Publicação',
-    publishNow: 'Publicar Agora',
-    analyzeCandidates: 'Analisar Candidatos',
+    publishNow: 'Publicar no LinkedIn',
+    analyzeCandidates: 'Analisar Candidatos desta vaga',
     cancelled: 'Geração cancelada.',
     successBoth: 'Vaga e publicação do LinkedIn geradas com sucesso!',
     successNoPost: 'Vaga gerada, mas não foi possível gerar a publicação do LinkedIn.',
     errorGenerate: 'Erro ao gerar a descrição. Verifique a ligação e tente novamente.',
-    published: (title) => `Vaga "${title}" publicada com sucesso no LinkedIn!`,
+    published: (_title) => 'Publicação copiada e LinkedIn aberto: cole o texto e confirme a publicação por lá.',
     linkCopied: 'Ligação de candidatura copiada!',
     textCopied: 'Texto sugerido com a ligação copiado!',
     postCopied: 'Publicação do LinkedIn copiada para a área de transferência!',
@@ -183,7 +186,8 @@ const STR: Record<Lang, Str> = {
     mid: 'Mid-level',
     senior: 'Senior',
     specialist: 'Specialist',
-    companyOpt: 'Company (Optional)',
+    companyOpt: 'Company *',
+    companyRequired: 'Enter the company name to generate the job and analyze candidates.',
     companyPh: 'E.g. TechNova',
     locationOpt: 'Location (Optional)',
     locationPh: 'E.g. São Paulo, Brazil',
@@ -231,13 +235,13 @@ const STR: Record<Lang, Str> = {
     copyTextLink: 'Copy text + link',
     linkedinPost: 'Optimized LinkedIn Post',
     copyPost: 'Copy Post',
-    publishNow: 'Publish Now',
-    analyzeCandidates: 'Analyze Candidates',
+    publishNow: 'Publish on LinkedIn',
+    analyzeCandidates: 'Analyze Candidates for this job',
     cancelled: 'Generation cancelled.',
     successBoth: 'Job and LinkedIn post generated successfully!',
     successNoPost: 'Job generated, but the LinkedIn post could not be generated.',
     errorGenerate: 'Error generating the description. Check your connection and try again.',
-    published: (title) => `Job "${title}" published successfully on LinkedIn!`,
+    published: (_title) => 'Post copied and LinkedIn opened: paste the text and confirm publishing there.',
     linkCopied: 'Application link copied!',
     textCopied: 'Suggested text with the link copied!',
     postCopied: 'LinkedIn post copied to clipboard!',
@@ -262,8 +266,9 @@ const STR: Record<Lang, Str> = {
     mid: 'Semi-senior',
     senior: 'Senior',
     specialist: 'Especialista',
-    companyOpt: 'Empresa (Opcional)',
+    companyOpt: 'Empresa *',
     companyPh: 'Ej.: TechNova',
+    companyRequired: 'Indica el nombre de la empresa para generar la vacante y analizar candidatos.',
     locationOpt: 'Ubicación (Opcional)',
     locationPh: 'Ej.: São Paulo, Brasil',
     workModelOpt: 'Modelo de trabajo (Opcional)',
@@ -310,13 +315,13 @@ const STR: Record<Lang, Str> = {
     copyTextLink: 'Copiar texto + enlace',
     linkedinPost: 'Publicación Optimizada para LinkedIn',
     copyPost: 'Copiar Publicación',
-    publishNow: 'Publicar Ahora',
-    analyzeCandidates: 'Analizar Candidatos',
+    publishNow: 'Publicar en LinkedIn',
+    analyzeCandidates: 'Analizar Candidatos de esta vacante',
     cancelled: 'Generación cancelada.',
     successBoth: '¡Vacante y publicación de LinkedIn generadas con éxito!',
     successNoPost: 'Vacante generada, pero no se pudo generar la publicación de LinkedIn.',
     errorGenerate: 'Error al generar la descripción. Verifica tu conexión e inténtalo de nuevo.',
-    published: (title) => `¡Vacante "${title}" publicada con éxito en LinkedIn!`,
+    published: (_title) => 'Publicación copiada y LinkedIn abierto: pega el texto y confirma la publicación allí.',
     linkCopied: '¡Enlace de postulación copiado!',
     textCopied: '¡Texto sugerido con el enlace copiado!',
     postCopied: '¡Publicación de LinkedIn copiada al portapapeles!',
@@ -333,6 +338,7 @@ const STR: Record<Lang, Str> = {
 
 
 const JobGenerator: React.FC<JobGeneratorProps> = ({
+  company,
   onAnalyzeClick,
   usage,
   onUsageUpdate,
@@ -367,6 +373,12 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
       abortControllerRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (company?.companyName) {
+      setForm((prev) => prev.companyName.trim() ? prev : { ...prev, companyName: company.companyName });
+    }
+  }, [company?.companyName]);
 
   const saveToHistory = (newJob: JobDescription) => {
     const saved = localStorage.getItem('recruitai_job_history');
@@ -406,6 +418,10 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (limitReachedType) return;
+    if (!form.companyName.trim()) {
+      showFeedback(s.companyRequired, 'error');
+      return;
+    }
 
     abortControllerRef.current?.abort();
     const controller = new AbortController();
@@ -505,12 +521,26 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
     }
   };
 
-  const handleLinkedInPublish = () => {
+  const handleLinkedInPublish = async () => {
+    if (!linkedInPost) return;
     setPublishing(true);
-    setTimeout(() => {
-      setPublishing(false);
+    try {
+      const applyUrl = data?.publicId ? `${window.location.origin}/candidatura/${data.publicId}` : '';
+      const textToPost = applyUrl && !linkedInPost.includes(applyUrl)
+        ? `${linkedInPost}\n\n${applyUrl}`
+        : linkedInPost;
+      await navigator.clipboard.writeText(textToPost);
+      const shareUrl = applyUrl
+        ? `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(applyUrl)}`
+        : 'https://www.linkedin.com/feed/?shareActive=true';
+      window.open(shareUrl, '_blank', 'noopener,noreferrer');
       showFeedback(s.published(data?.title || ''), 'success');
-    }, 1500);
+    } catch {
+      showFeedback(s.postCopied, 'info');
+      window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank', 'noopener,noreferrer');
+    } finally {
+      setPublishing(false);
+    }
   };
 
   const getFullJobText = () => {
@@ -602,6 +632,8 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
             <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">{s.companyOpt}</label>
             <input
               type="text"
+              required
+              aria-required="true"
               className="w-full px-6 py-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 dark:text-white focus:ring-4 focus:ring-orange-500/10 focus:border-orange-500 outline-none transition-all font-bold"
               placeholder={s.companyPh}
               value={form.companyName}
@@ -981,7 +1013,15 @@ const JobGenerator: React.FC<JobGeneratorProps> = ({
               </div>
               <div className="flex gap-4 w-full sm:w-auto">
                 <button 
-                  onClick={() => onAnalyzeClick(getFullJobText())}
+                  onClick={() => onAnalyzeClick(data.publicId ? {
+                    publicId: data.publicId,
+                    title: data.title,
+                    seniority: data.seniority,
+                    companyName: data.companyName || form.companyName.trim(),
+                    jobText: getFullJobText(),
+                    createdAt: data.timestamp,
+                    candidateCount: 0,
+                  } : null)}
                   className="flex-1 sm:flex-none px-8 py-5 bg-orange-500 text-white rounded-2xl font-black hover:bg-orange-600 transition-all flex items-center justify-center gap-3 shadow-xl shadow-orange-500/20 text-xs tracking-widest uppercase"
                 >
                   <i className="fas fa-user-magnifying-glass"></i> {s.analyzeCandidates}

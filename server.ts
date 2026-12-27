@@ -98,7 +98,8 @@ type MsgKey =
   | 'invalidEmail' | 'passwordMin' | 'companyNameRequired' | 'accountExists'
   | 'registerFailed' | 'invalidCredentials' | 'loginFailed' | 'tooManyAttempts'
   | 'historyLoginRequired' | 'historyLoadFailed' | 'applyHere' | 'historyAnalysisTitle'
-  | 'profileInvalid' | 'profileLoginRequired' | 'profileSaveFailed';
+  | 'profileInvalid' | 'profileLoginRequired' | 'profileSaveFailed'
+  | 'analysisLoginRequired' | 'jobSelectionRequired' | 'jobNotOwned' | 'candidateNameRequired';
 
 const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
   'pt-BR': {
@@ -149,6 +150,10 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     profileInvalid: 'Confira os dados do perfil: logo até 300 KB (PNG/JPG/WebP) ou URL https, site válido, WhatsApp com DDD e cor no formato #RRGGBB.',
     profileLoginRequired: 'Faça login para editar o perfil da empresa.',
     profileSaveFailed: 'Não foi possível salvar o perfil agora.',
+    analysisLoginRequired: 'Faça login na conta da empresa para analisar candidatos.',
+    jobSelectionRequired: 'Selecione a vaga específica para analisar este candidato.',
+    jobNotOwned: 'Esta vaga não pertence à empresa logada.',
+    candidateNameRequired: 'Informe o nome do candidato.',
   },
   'pt-PT': {
     invalidBatch: 'Sessão de geração inválida para este visitante.',
@@ -198,6 +203,10 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     profileInvalid: 'Verifique os dados do perfil: logótipo até 300 KB (PNG/JPG/WebP) ou URL https, site válido, WhatsApp válido e cor no formato #RRGGBB.',
     profileLoginRequired: 'Inicie sessão para editar o perfil da empresa.',
     profileSaveFailed: 'Não foi possível guardar o perfil agora.',
+    analysisLoginRequired: 'Inicie sessão na conta da empresa para analisar candidatos.',
+    jobSelectionRequired: 'Selecione a vaga específica para analisar este candidato.',
+    jobNotOwned: 'Esta vaga não pertence à empresa com sessão iniciada.',
+    candidateNameRequired: 'Indique o nome do candidato.',
   },
   en: {
     invalidBatch: 'Invalid generation session for this visitor.',
@@ -247,6 +256,10 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     profileInvalid: 'Check the profile details: logo up to 300 KB (PNG/JPG/WebP) or an https URL, a valid website, a valid WhatsApp number and a #RRGGBB color.',
     profileLoginRequired: 'Sign in to edit the company profile.',
     profileSaveFailed: 'Could not save the profile right now.',
+    analysisLoginRequired: 'Sign in to your company account to analyze candidates.',
+    jobSelectionRequired: 'Select the specific job for this candidate analysis.',
+    jobNotOwned: 'This job does not belong to the signed-in company.',
+    candidateNameRequired: 'Please enter the candidate name.',
   },
   es: {
     invalidBatch: 'Sesión de generación no válida para este visitante.',
@@ -296,6 +309,10 @@ const MESSAGES: Record<Lang, Record<MsgKey, string>> = {
     profileInvalid: 'Revisa los datos del perfil: logo de hasta 300 KB (PNG/JPG/WebP) o URL https, sitio válido, WhatsApp válido y color en formato #RRGGBB.',
     profileLoginRequired: 'Inicia sesión para editar el perfil de la empresa.',
     profileSaveFailed: 'No se pudo guardar el perfil ahora.',
+    analysisLoginRequired: 'Inicia sesión en la cuenta de la empresa para analizar candidatos.',
+    jobSelectionRequired: 'Selecciona la vacante específica para analizar a este candidato.',
+    jobNotOwned: 'Esta vacante no pertenece a la empresa con sesión iniciada.',
+    candidateNameRequired: 'Indica el nombre del candidato.',
   },
 };
 
@@ -387,7 +404,8 @@ interface ServerApplicationRecord {
   contact: string;
   jobTitle: string;
   timestamp: number;
-  source: 'Link Público';
+  ownerCompanyId?: string;
+  source: 'Link Público' | 'Manual';
   status: 'processed' | 'pending';
   pendingReason?: 'trial_limit' | 'daily_limit' | 'error';
   fileName?: string;
@@ -478,6 +496,126 @@ const scheduleApplicationsSave = () => {
         console.warn('Could not persist applications store:', err);
       });
   }, 200);
+};
+
+
+// Persistência das vagas públicas/candidaturas no Postgres quando
+// DATABASE_URL existe (Render free apaga o disco a cada reinício).
+// Sem banco, continua o arquivo local de desenvolvimento.
+let applicationsPool: any = null;
+let applicationsDbReady: Promise<void> | null = null;
+const getApplicationsPool = async () => {
+  if (!process.env.DATABASE_URL) return null;
+  if (!applicationsPool) {
+    const { default: pg } = await import('pg');
+    applicationsPool = new pg.Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      max: 3,
+    });
+  }
+  if (!applicationsDbReady) {
+    applicationsDbReady = (async () => {
+      await applicationsPool.query(`CREATE TABLE IF NOT EXISTS gj_public_jobs (
+        public_id TEXT PRIMARY KEY, owner_company_id TEXT,
+        payload JSONB NOT NULL, created_at BIGINT NOT NULL)`);
+      await applicationsPool.query(`CREATE TABLE IF NOT EXISTS gj_applications (
+        id TEXT PRIMARY KEY, public_job_id TEXT NOT NULL,
+        owner_company_id TEXT, payload JSONB NOT NULL,
+        created_at BIGINT NOT NULL)`);
+      await applicationsPool.query(`CREATE INDEX IF NOT EXISTS gj_applications_company_idx
+        ON gj_applications (owner_company_id, created_at DESC)`);
+    })();
+  }
+  await applicationsDbReady;
+  return applicationsPool;
+};
+
+const loadApplicationsStoreFromDb = async (): Promise<void> => {
+  const db = await getApplicationsPool().catch((err) => {
+    console.warn('Banco indisponível para vagas/candidaturas, usando arquivo local:', err?.message || err);
+    return null;
+  });
+  if (!db) return;
+  const jobs = await db.query('SELECT payload FROM gj_public_jobs');
+  const apps = await db.query('SELECT payload FROM gj_applications ORDER BY created_at DESC');
+  if (jobs.rows.length || apps.rows.length) {
+    applicationsStore.publicJobs = Object.fromEntries(
+      jobs.rows.map((r: any) => [r.payload.publicId, r.payload])
+    );
+    applicationsStore.applications = apps.rows.map((r: any) => r.payload);
+  } else if (Object.keys(applicationsStore.publicJobs).length || applicationsStore.applications.length) {
+    await syncApplicationsStoreToDb();
+  }
+};
+
+let applicationsDbSync: Promise<void> = Promise.resolve();
+const syncApplicationsStoreToDb = async (): Promise<void> => {
+  const db = await getApplicationsPool().catch(() => null);
+  if (!db) return;
+  const jobs = Object.values(applicationsStore.publicJobs);
+  const apps = [...applicationsStore.applications];
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    for (const job of jobs) {
+      await client.query(
+        `INSERT INTO gj_public_jobs (public_id, owner_company_id, payload, created_at)
+         VALUES ($1,$2,$3,$4)
+         ON CONFLICT (public_id) DO UPDATE SET owner_company_id=EXCLUDED.owner_company_id, payload=EXCLUDED.payload`,
+        [job.publicId, job.ownerCompanyId || null, JSON.stringify(job), job.createdAt]
+      );
+    }
+    await client.query(
+      'DELETE FROM gj_public_jobs WHERE NOT (public_id = ANY($1::text[]))',
+      [jobs.map((j) => j.publicId)]
+    );
+    for (const record of apps) {
+      await client.query(
+        `INSERT INTO gj_applications (id, public_job_id, owner_company_id, payload, created_at)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (id) DO UPDATE SET owner_company_id=EXCLUDED.owner_company_id, payload=EXCLUDED.payload`,
+        [record.id, record.publicJobId, record.ownerCompanyId || null, JSON.stringify(record), record.timestamp]
+      );
+    }
+    await client.query(
+      'DELETE FROM gj_applications WHERE NOT (id = ANY($1::text[]))',
+      [apps.map((a) => a.id)]
+    );
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
+const scheduleApplicationsDbSync = () => {
+  applicationsDbSync = applicationsDbSync
+    .then(() => syncApplicationsStoreToDb())
+    .catch((err) => console.warn('Falha ao persistir vagas/candidaturas no banco:', err?.message || err));
+};
+
+// Vagas geradas antes do login (mesmo navegador/visitante) passam a
+// pertencer à empresa quando ela entra; depois disso, só a empresa
+// dona enxerga vagas e candidatos.
+const claimVisitorJobs = (companyId: string, visitorId: string): void => {
+  let changed = false;
+  for (const job of Object.values(applicationsStore.publicJobs)) {
+    if (!job.ownerCompanyId && job.ownerVisitorId === visitorId) {
+      job.ownerCompanyId = companyId;
+      changed = true;
+    }
+  }
+  for (const record of applicationsStore.applications) {
+    const job = applicationsStore.publicJobs[record.publicJobId];
+    if (!record.ownerCompanyId && job?.ownerCompanyId === companyId) {
+      record.ownerCompanyId = companyId;
+      changed = true;
+    }
+  }
+  if (changed) scheduleApplicationsSave();
 };
 
 const getTodayKey = (): string => {
@@ -905,6 +1043,9 @@ app.post('/api/jobs/generate', async (req: Request, res: Response) => {
     if (!title || !String(title).trim()) {
       return res.status(400).json({ error: msg(lang, 'titleRequired') });
     }
+    if (!companyName || !String(companyName).trim()) {
+      return res.status(400).json({ error: msg(lang, 'companyNameRequired') });
+    }
 
     const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'description', lang);
     if ('error' in reservation) {
@@ -1150,6 +1291,9 @@ app.post('/api/jobs/linkedin-post', async (req: Request, res: Response) => {
     if (!title) {
       return res.status(400).json({ error: msg(lang, 'jobDataRequired') });
     }
+    if (!companyName) {
+      return res.status(400).json({ error: msg(lang, 'companyNameRequired') });
+    }
 
     const reservation = reserveJobSlot(visitorId, visitorRecord, batchId, 'post', lang);
     if ('error' in reservation) {
@@ -1324,16 +1468,61 @@ ${params.jobText}`;
   };
 };
 
+// Vagas da empresa logada (para amarrar candidatos a uma vaga).
+app.get('/api/jobs/mine', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const lang = resolveLang(req);
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.status(401).json({ error: msg(lang, 'analysisLoginRequired') });
+  const { visitorId } = resolveVisitor(req, res);
+  claimVisitorJobs(companyId, visitorId);
+  const jobs = Object.values(applicationsStore.publicJobs)
+    .filter((job) => job.ownerCompanyId === companyId)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .map((job) => ({
+      publicId: job.publicId,
+      title: job.title,
+      seniority: job.seniority,
+      companyName: job.companyName || '',
+      jobText: job.jobText,
+      createdAt: job.createdAt,
+      candidateCount: applicationsStore.applications.filter(
+        (record) => record.publicJobId === job.publicId && record.ownerCompanyId === companyId
+      ).length,
+    }));
+  return res.json({ jobs });
+});
+
 // API: Analyze Resume
 app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
-  const { visitorRecord } = resolveVisitor(req, res);
+  const { visitorId, visitorRecord } = resolveVisitor(req, res);
   const lang = resolveLang(req);
   let reserved = false;
 
   try {
-    const { jobText, resumeText } = req.body;
-    if (!jobText || !resumeText) {
+    const companyId = getSessionCompanyId(req);
+    if (!companyId) {
+      return res.status(401).json({ error: msg(lang, 'analysisLoginRequired') });
+    }
+    claimVisitorJobs(companyId, visitorId);
+    const candidateName = String(req.body?.candidateName || '').trim().slice(0, 120);
+    const publicJobId = String(req.body?.publicJobId || '').trim();
+    const resumeText = String(req.body?.resumeText || '').trim();
+    if (!candidateName) {
+      return res.status(400).json({ error: msg(lang, 'candidateNameRequired') });
+    }
+    if (!publicJobId) {
+      return res.status(400).json({ error: msg(lang, 'jobSelectionRequired') });
+    }
+    if (!resumeText) {
       return res.status(400).json({ error: msg(lang, 'jobAndResumeRequired') });
+    }
+    const job = applicationsStore.publicJobs[publicJobId];
+    if (!job || job.ownerCompanyId !== companyId) {
+      return res.status(404).json({ error: msg(lang, 'jobNotOwned') });
+    }
+    if (!job.companyName) {
+      return res.status(400).json({ error: msg(lang, 'companyNameRequired') });
     }
 
     const daily = getDailyRecord();
@@ -1363,18 +1552,41 @@ app.post('/api/resumes/analyze', async (req: Request, res: Response) => {
     scheduleStoreSave();
 
     const analysis = await runResumeAnalysisAI({
-      jobText: String(jobText),
-      resumeText: String(resumeText),
+      jobText: job.jobText,
+      resumeText,
       lang,
     });
-    const companyId = getSessionCompanyId(req);
-    if (companyId) {
-      addHistory(companyId, 'analysis', `${msg(lang, 'historyAnalysisTitle')} (${analysis.matchPercentage}%)`, analysis)
-        .catch((e) => console.warn('Falha ao salvar histórico:', e?.message || e));
-    }
+    const record: ServerApplicationRecord = {
+      id: crypto.randomUUID(),
+      publicJobId: job.publicId,
+      ownerVisitorId: visitorId,
+      ownerCompanyId: companyId,
+      candidateName,
+      contact: '',
+      jobTitle: job.seniority ? `${job.title} (${job.seniority})` : job.title,
+      timestamp: Date.now(),
+      source: 'Manual',
+      status: 'processed',
+      matchPercentage: analysis.matchPercentage,
+      strengths: analysis.strengths,
+      gaps: analysis.gaps,
+      evidenceExcerpts: analysis.evidenceExcerpts,
+      recommendation: analysis.recommendation,
+      suggestedQuestions: analysis.suggestedQuestions,
+    };
+    applicationsStore.applications.unshift(record);
+    scheduleApplicationsSave();
+    addHistory(companyId, 'analysis', `${msg(lang, 'historyAnalysisTitle')} (${analysis.matchPercentage}%)`, record)
+      .catch((e) => console.warn('Falha ao salvar histórico:', e?.message || e));
     notifyVisitorLimitOnce(visitorRecord, 'resumes');
     notifyDailyLimitOnce(daily, 'resumes');
-    return res.json(analysis);
+    const { ownerVisitorId: _ignored, ownerCompanyId: _ignoredCompany, ...publicRecord } = record;
+    return res.json({
+      ...analysis,
+      ...publicRecord,
+      ...(analysis.generatedBy ? { generatedBy: analysis.generatedBy } : {}),
+      ...('aiNotice' in analysis && analysis.aiNotice ? { aiNotice: analysis.aiNotice } : {}),
+    });
   } catch (error: any) {
     if (reserved) {
       const daily = getDailyRecord();
@@ -1679,6 +1891,7 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
       id: appId,
       publicJobId: publicJob.publicId,
       ownerVisitorId: publicJob.ownerVisitorId,
+      ...(publicJob.ownerCompanyId ? { ownerCompanyId: publicJob.ownerCompanyId } : {}),
       candidateName: fullName,
       contact,
       jobTitle: jobTitleLabel,
@@ -1713,11 +1926,15 @@ app.post('/api/public/jobs/:publicId/apply', handleResumeUpload, async (req: Req
 // Company-Scoped: List Incoming Applications for Current Visitor's Jobs
 app.get('/api/applications', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
+  const lang = resolveLang(req);
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.status(401).json({ error: msg(lang, 'analysisLoginRequired') });
   const { visitorId, visitorRecord } = resolveVisitor(req, res);
+  claimVisitorJobs(companyId, visitorId);
 
   const myApps = applicationsStore.applications
-    .filter((appRecord) => appRecord.ownerVisitorId === visitorId)
-    .map(({ ownerVisitorId: _ignored, ...rest }) => rest);
+    .filter((appRecord) => appRecord.ownerCompanyId === companyId)
+    .map(({ ownerVisitorId: _ignored, ownerCompanyId: _ignoredCompany, ...rest }) => rest);
 
   const hasPendingTrialLimit =
     myApps.some((appRecord) => appRecord.status === 'pending' && appRecord.pendingReason === 'trial_limit') ||
@@ -1733,10 +1950,13 @@ app.get('/api/applications', (req: Request, res: Response) => {
 // Company-Scoped: Delete an Application Belonging to Current Visitor
 app.delete('/api/applications/:id', (req: Request, res: Response) => {
   const lang = resolveLang(req);
+  const companyId = getSessionCompanyId(req);
+  if (!companyId) return res.status(401).json({ error: msg(lang, 'analysisLoginRequired') });
   const { visitorId } = resolveVisitor(req, res);
+  claimVisitorJobs(companyId, visitorId);
   const id = String(req.params.id || '');
   const idx = applicationsStore.applications.findIndex(
-    (appRecord) => appRecord.id === id && appRecord.ownerVisitorId === visitorId
+    (appRecord) => appRecord.id === id && appRecord.ownerCompanyId === companyId
   );
 
   if (idx === -1) {
@@ -1895,6 +2115,7 @@ app.post('/api/auth/register', authLimiter, async (req: Request, res: Response) 
     const profile = sanitizeProfile(rawProfile);
     if (profile === null) return res.status(400).json({ error: msg(lang, 'profileInvalid') });
     const company = await createCompany(String(email), String(companyName), String(password), profile);
+    claimVisitorJobs(company.id, resolveVisitor(req, res).visitorId);
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.status(201).json({ company: publicCompany(company) });
   } catch (err: any) {
@@ -1911,6 +2132,7 @@ app.post('/api/auth/login', authLimiter, async (req: Request, res: Response) => 
     if (!company || !verifyPassword(String(password || ''), company.passwordHash)) {
       return res.status(401).json({ error: msg(lang, 'invalidCredentials') });
     }
+    claimVisitorJobs(company.id, resolveVisitor(req, res).visitorId);
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.json({ company: publicCompany(company) });
   } catch (err: any) {
@@ -1929,6 +2151,7 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
   const companyId = getSessionCompanyId(req);
   if (!companyId) return res.json({ company: null });
   const company = await findCompanyById(companyId).catch(() => null);
+  if (company) claimVisitorJobs(company.id, resolveVisitor(req, res).visitorId);
   return res.json({ company: company ? publicCompany(company) : null });
 });
 
@@ -2002,6 +2225,7 @@ app.get('/auth/google/callback', async (req: Request, res: Response) => {
     // Mesma empresa pelo e-mail verificado: conta Google e conta
     // e-mail/senha com o mesmo e-mail compartilham o histórico.
     const company = await findOrCreateCompanyByGoogleEmail(profile.email, profile.name);
+    claimVisitorJobs(company.id, resolveVisitor(req, res).visitorId);
     setOAuthStateCookie(req, res, null);
     setSessionCookie(req, res, createSessionToken(company.id));
     return res.redirect('/app?auth=google_ok');
@@ -2031,6 +2255,7 @@ async function startServer() {
   // Resolve o segredo já no boot: se SESSION_SECRET faltar, o aviso
   // aparece no log de subida, não só no primeiro login.
   sessionSecret();
+  await loadApplicationsStoreFromDb();
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

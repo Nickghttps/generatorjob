@@ -2,7 +2,7 @@
 export interface JobFormInput {
   title: string;
   seniority: string;
-  companyName?: string;
+  companyName: string;
   companyInfo?: string;
   keywords?: string;
   jobLink?: string;
@@ -126,3 +126,20 @@ export interface UsageStatus {
 }
 
 export type AppView = 'generator' | 'analyst' | 'interview' | 'history';
+
+export interface AuthCompany {
+  id: string;
+  email: string;
+  companyName: string;
+  profile?: CompanyProfile;
+}
+
+export interface MyJob {
+  publicId: string;
+  title: string;
+  seniority: string;
+  companyName: string;
+  jobText: string;
+  createdAt: number;
+  candidateCount: number;
+}

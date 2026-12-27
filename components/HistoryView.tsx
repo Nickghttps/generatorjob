@@ -4,9 +4,11 @@ import {
   InterviewPrefill,
   JobDescription,
   SavedInterviewScript,
+  AuthCompany,
 } from '../types';
 import { deleteServerApplication, fetchMyApplications } from '../services/geminiService';
 import { Lang, pick, useLang } from '../i18n';
+import AuthBar from './AuthBar';
 
 const ptBR = {
   jobRemoved: 'Vaga removida do histórico.',
@@ -60,7 +62,9 @@ const ptBR = {
   confirm: 'Confirmar',
   titleA: 'Cofre de',
   titleB: 'Histórico',
-  subtitle: 'Vagas, análises de currículo e roteiros de entrevista salvos neste dispositivo.',
+  subtitle: 'Vagas e candidatos da sua empresa, visíveis só com login.',
+  loginGateTitle: 'Entre na conta da empresa para ver o histórico',
+  loginGateDesc: 'Vagas e candidatos não ficam expostos antes do login.',
   clearCategory: 'Limpar Categoria',
   emptyJobsTitle: 'Nenhuma vaga salva',
   emptyJobsDesc: 'Inicie a geração de vagas para preencher seu banco de oportunidades.',
@@ -179,7 +183,9 @@ const STR: Record<Lang, Strings> = {
     confirm: 'Confirmar',
     titleA: 'Cofre de',
     titleB: 'Histórico',
-    subtitle: 'Vagas, análises de currículo e guiões de entrevista guardados neste dispositivo.',
+    subtitle: 'Vagas e candidatos da sua empresa, visíveis apenas com sessão iniciada.',
+    loginGateTitle: 'Inicie sessão na conta da empresa para ver o histórico',
+    loginGateDesc: 'Vagas e candidatos não ficam expostos antes do início de sessão.',
     clearCategory: 'Limpar Categoria',
     emptyJobsTitle: 'Nenhuma vaga guardada',
     emptyJobsDesc: 'Inicie a geração de vagas para preencher o seu banco de oportunidades.',
@@ -295,7 +301,9 @@ const STR: Record<Lang, Strings> = {
     confirm: 'Confirm',
     titleA: 'History',
     titleB: 'Vault',
-    subtitle: 'Jobs, résumé analyses and interview scripts saved on this device.',
+    subtitle: 'Your company jobs and candidates, visible only when signed in.',
+    loginGateTitle: 'Sign in to your company account to see history',
+    loginGateDesc: 'Jobs and candidates are not exposed before sign-in.',
     clearCategory: 'Clear Category',
     emptyJobsTitle: 'No saved jobs',
     emptyJobsDesc: 'Start generating jobs to fill your pool of opportunities.',
@@ -411,7 +419,9 @@ const STR: Record<Lang, Strings> = {
     confirm: 'Confirmar',
     titleA: 'Cofre de',
     titleB: 'Historial',
-    subtitle: 'Vacantes, análisis de currículum y guiones de entrevista guardados en este dispositivo.',
+    subtitle: 'Vacantes y candidatos de tu empresa, visibles solo con sesión iniciada.',
+    loginGateTitle: 'Inicia sesión en la cuenta de la empresa para ver el historial',
+    loginGateDesc: 'Las vacantes y los candidatos no quedan expuestos antes de iniciar sesión.',
     clearCategory: 'Borrar Categoría',
     emptyJobsTitle: 'Ninguna vacante guardada',
     emptyJobsDesc: 'Empieza a generar vacantes para llenar tu banco de oportunidades.',
@@ -478,12 +488,14 @@ const STR: Record<Lang, Strings> = {
 };
 
 interface HistoryViewProps {
+  company?: AuthCompany | null;
+  onCompanyChange?: (company: AuthCompany | null) => void;
   onInterviewClick?: (prefill: InterviewPrefill) => void;
 }
 
 type HistoryTab = 'jobs' | 'analyses' | 'interviews';
 
-const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
+const HistoryView: React.FC<HistoryViewProps> = ({ company, onCompanyChange, onInterviewClick }) => {
   const { lang } = useLang();
   const s = pick(STR, lang);
   const sourceLabel = (src?: string) => (src === 'Link Público' ? s.publicLink : !src || src === 'Manual' ? s.manual : src);
@@ -501,47 +513,34 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   useEffect(() => {
-    try {
-      const savedJobs = localStorage.getItem('recruitai_job_history');
-      if (savedJobs) setJobHistory(JSON.parse(savedJobs));
-    } catch (e) {
-      console.error(e);
+    if (!company) {
+      setJobHistory([]);
+      setAnalysisHistory([]);
+      setInterviewHistory([]);
+      return;
     }
-
-    let localAnalyses: CandidateAnalysis[] = [];
-    try {
-      const savedAnalyses = localStorage.getItem('recruitai_candidate_history');
-      if (savedAnalyses) {
-        localAnalyses = JSON.parse(savedAnalyses);
-        setAnalysisHistory(localAnalyses);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
     try {
       const savedInterviews = localStorage.getItem('recruitai_interview_history');
       if (savedInterviews) setInterviewHistory(JSON.parse(savedInterviews));
     } catch (e) {
       console.error(e);
     }
-
-    fetchMyApplications()
-      .then((res) => {
-        if (!Array.isArray(res.applications)) return;
-        setAnalysisHistory((prev) => {
-          const base = prev.length ? prev : localAnalyses;
-          const serverMap = new Map(res.applications.map((item) => [item.id, item]));
-          const merged = [
-            ...res.applications,
-            ...base.filter((item) => item.source !== 'Link Público' && !serverMap.has(item.id)),
-          ].sort((a, b) => b.timestamp - a.timestamp);
-          localStorage.setItem('recruitai_candidate_history', JSON.stringify(merged));
-          return merged;
-        });
+    fetch('/api/history', { credentials: 'include', cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        const items = Array.isArray(data.items) ? data.items : [];
+        setJobHistory(items.filter((i: any) => i.kind === 'job').map((i: any) => ({
+          id: i.payload?.publicId || i.id,
+          timestamp: i.createdAt,
+          keywords: '',
+          ...i.payload,
+        })));
       })
+      .catch((err) => console.warn('Error loading company history:', err));
+    fetchMyApplications()
+      .then((res) => setAnalysisHistory(res.applications || []))
       .catch((err) => console.warn('Error syncing applications in history:', err));
-  }, []);
+  }, [company]);
 
   const showFeedback = (msg: string) => {
     setFeedback(msg);
@@ -560,9 +559,8 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
     const target = analysisHistory.find(a => a.id === id);
     const updated = analysisHistory.filter(a => a.id !== id);
     setAnalysisHistory(updated);
-    localStorage.setItem('recruitai_candidate_history', JSON.stringify(updated));
     if (selectedAnalysis?.id === id) setSelectedAnalysis(null);
-    if (target?.source === 'Link Público') {
+    if (target) {
       deleteServerApplication(id).catch(() => undefined);
     }
     showFeedback(s.analysisRemoved);
@@ -719,6 +717,23 @@ const HistoryView: React.FC<HistoryViewProps> = ({ onInterviewClick }) => {
     { id: 'analyses', label: s.tabAnalyses, icon: 'fa-file-lines', count: analysisHistory.length },
     { id: 'interviews', label: s.tabInterviews, icon: 'fa-comments', count: interviewHistory.length },
   ];
+
+  if (!company) {
+    return (
+      <div className="max-w-2xl mx-auto bg-white dark:bg-slate-900 p-10 md:p-14 rounded-[2.5rem] shadow-2xl border border-slate-200 dark:border-slate-800 text-center space-y-6 animate-fade-in">
+        <div className="w-16 h-16 mx-auto rounded-2xl bg-orange-500 text-white flex items-center justify-center text-2xl shadow-lg shadow-orange-500/30">
+          <i className="fas fa-lock"></i>
+        </div>
+        <div>
+          <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">{s.loginGateTitle}</h2>
+          <p className="text-slate-500 dark:text-slate-400 font-medium mt-3 leading-relaxed">{s.loginGateDesc}</p>
+        </div>
+        <div className="max-w-sm mx-auto">
+          <AuthBar fullWidth company={company} onCompanyChange={onCompanyChange} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 animate-fade-in pb-20">

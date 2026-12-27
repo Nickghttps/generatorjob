@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { AppView, InterviewPrefill, UsageStatus } from './types';
+import { AppView, AuthCompany, InterviewPrefill, MyJob, UsageStatus } from './types';
 import { fetchUsageStatus } from './services/geminiService';
 import JobGenerator from './components/JobGenerator';
 import ResumeAnalyzer from './components/ResumeAnalyzer';
@@ -11,10 +11,10 @@ import AuthBar from './components/AuthBar';
 import { useLang, pick, LanguageSelector, CurrencySelector, Lang } from './i18n';
 
 const STR: Record<Lang, any> = {
- 'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
- 'pt-PT': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo de teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Crie Vagas de', heroB:'Alto Desempenho', heroSub:'Atraia talentos de nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', usageErr:'Erro ao carregar limites de teste:' },
- en: { jobs:'Jobs', ranking:'Ranking', interviews:'Interviews', history:'History', themeLight:'Switch to light theme', themeDark:'Switch to dark theme', themeToggle:'Toggle theme', closeMenu:'Close navigation menu', openMenu:'Open navigation menu', options:'Options', language:'Language', currency:'Currency', theme:'Theme', account:'Company account', navigation:'Navigation', light:'Light', dark:'Dark', trial:'Trial mode', trialTitle:'Limits available in this free trial', jobsLeft:'Jobs left:', analysesLeft:'Analyses left:', heroA:'Create', heroB:'High-Performance Jobs', heroSub:'Attract A-level talent with job descriptions optimized by artificial intelligence.', footer:'AI for recruiters who do not waste time on manual screening.', usageErr:'Error loading trial limits:' },
- es: { jobs:'Vacantes', ranking:'Ranking', interviews:'Entrevistas', history:'Historial', themeLight:'Cambiar a tema claro', themeDark:'Cambiar a tema oscuro', themeToggle:'Alternar tema', closeMenu:'Cerrar menú de navegación', openMenu:'Abrir menú de navegación', options:'Opciones', language:'Idioma', currency:'Moneda', theme:'Tema', account:'Cuenta de la empresa', navigation:'Navegación', light:'Claro', dark:'Oscuro', trial:'Modo de prueba', trialTitle:'Límites disponibles en esta prueba gratuita', jobsLeft:'Vacantes restantes:', analysesLeft:'Análisis restantes:', heroA:'Crea Vacantes de', heroB:'Alto Rendimiento', heroSub:'Atrae talento de nivel A con descripciones optimizadas por inteligencia artificial.', footer:'IA para reclutadores que no pierden tiempo en selecciones manuales.', usageErr:'Error al cargar los límites de prueba:' },
+ 'pt-BR': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Gere Vagas de', heroB:'Alta Performance', heroSub:'Atraia talentos nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', loadingApp:'Carregando sua conta...', usageErr:'Erro ao carregar limites de teste:' },
+ 'pt-PT': { jobs:'Vagas', ranking:'Ranking', interviews:'Entrevistas', history:'Histórico', themeLight:'Mudar para tema claro', themeDark:'Mudar para tema escuro', themeToggle:'Alternar tema', closeMenu:'Fechar menu de navegação', openMenu:'Abrir menu de navegação', options:'Opções', language:'Idioma', currency:'Moeda', theme:'Tema', account:'Conta da empresa', navigation:'Navegação', light:'Claro', dark:'Escuro', trial:'Modo de teste', trialTitle:'Limites disponíveis neste período de teste gratuito', jobsLeft:'Vagas restantes:', analysesLeft:'Análises restantes:', heroA:'Crie Vagas de', heroB:'Alto Desempenho', heroSub:'Atraia talentos de nível A com descrições otimizadas por inteligência artificial.', footer:'IA para recrutadores que não perdem tempo com triagens manuais.', loadingApp:'Carregando sua conta...', usageErr:'Erro ao carregar limites de teste:' },
+ en: { jobs:'Jobs', ranking:'Ranking', interviews:'Interviews', history:'History', themeLight:'Switch to light theme', themeDark:'Switch to dark theme', themeToggle:'Toggle theme', closeMenu:'Close navigation menu', openMenu:'Open navigation menu', options:'Options', language:'Language', currency:'Currency', theme:'Theme', account:'Company account', navigation:'Navigation', light:'Light', dark:'Dark', trial:'Trial mode', trialTitle:'Limits available in this free trial', jobsLeft:'Jobs left:', analysesLeft:'Analyses left:', heroA:'Create', heroB:'High-Performance Jobs', heroSub:'Attract A-level talent with job descriptions optimized by artificial intelligence.', footer:'AI for recruiters who do not waste time on manual screening.', loadingApp:'Loading your account...', usageErr:'Error loading trial limits:' },
+ es: { jobs:'Vacantes', ranking:'Ranking', interviews:'Entrevistas', history:'Historial', themeLight:'Cambiar a tema claro', themeDark:'Cambiar a tema oscuro', themeToggle:'Alternar tema', closeMenu:'Cerrar menú de navegación', openMenu:'Abrir menú de navegación', options:'Opciones', language:'Idioma', currency:'Moneda', theme:'Tema', account:'Cuenta de la empresa', navigation:'Navegación', light:'Claro', dark:'Oscuro', trial:'Modo de prueba', trialTitle:'Límites disponibles en esta prueba gratuita', jobsLeft:'Vacantes restantes:', analysesLeft:'Análisis restantes:', heroA:'Crea Vacantes de', heroB:'Alto Rendimiento', heroSub:'Atrae talento de nivel A con descripciones optimizadas por inteligencia artificial.', footer:'IA para reclutadores que no pierden tiempo en selecciones manuales.', loadingApp:'Cargando tu cuenta...', usageErr:'Error al cargar los límites de prueba:' },
 };
 
 const getPublicApplicationId = (): string | null => {
@@ -28,7 +28,9 @@ const App: React.FC = () => {
   const s = pick(STR, lang);
   const [publicApplyId] = useState<string | null>(() => getPublicApplicationId());
   const [currentView, setCurrentView] = useState<AppView>('generator');
-  const [preSelectedJob, setPreSelectedJob] = useState<string>('');
+  const [preSelectedJob, setPreSelectedJob] = useState<MyJob | null>(null);
+  const [company, setCompany] = useState<AuthCompany | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [rankingSelection, setRankingSelection] = useState<InterviewPrefill | null>(null);
   const [preSelectedInterview, setPreSelectedInterview] = useState<InterviewPrefill | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
@@ -49,9 +51,17 @@ const App: React.FC = () => {
   }, [publicApplyId]);
 
   useEffect(() => {
-    if (!publicApplyId) {
-      refreshUsage();
-    }
+    if (publicApplyId) return;
+    let cancelled = false;
+    // Não mostra histórico/candidatos nem estado da conta antes de
+    // confirmar a sessão: tela limpa de carregamento até resolver.
+    Promise.allSettled([
+      fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => { if (!cancelled) setCompany(d.company || null); }),
+      refreshUsage(),
+    ]).finally(() => { if (!cancelled) setAuthReady(true); });
+    return () => { cancelled = true; };
   }, [publicApplyId, refreshUsage]);
 
   useEffect(() => {
@@ -76,8 +86,8 @@ const App: React.FC = () => {
     );
   }
 
-  const navigateToAnalyst = (jobText: string) => {
-    setPreSelectedJob(jobText);
+  const navigateToAnalyst = (job: MyJob | null) => {
+    setPreSelectedJob(job);
     setCurrentView('analyst');
     setIsMobileMenuOpen(false);
   };
@@ -112,7 +122,7 @@ const App: React.FC = () => {
           <div className="flex justify-between items-center gap-2 h-16 sm:h-20 min-w-0">
             <div
               className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 shrink"
-              onClick={() => { setCurrentView('generator'); setPreSelectedJob(''); setIsMobileMenuOpen(false); }}
+              onClick={() => { setCurrentView('generator'); setPreSelectedJob(null); setIsMobileMenuOpen(false); }}
             >
               <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-gradient-to-br from-orange-600 to-amber-500 rounded-2xl flex items-center justify-center text-white text-xl sm:text-2xl shadow-lg shadow-orange-500/30 group-hover:rotate-6 transition-all duration-300">
                 <i className="fas fa-bolt-lightning"></i>
@@ -141,6 +151,9 @@ const App: React.FC = () => {
                 ))}
               </div>
 
+              <div className="hidden sm:block">
+                <AuthBar company={company} onCompanyChange={setCompany} />
+              </div>
               {/* Caixa única de opções: idioma, moeda, tema, conta e navegação */}
               <button
                 type="button"
@@ -207,7 +220,7 @@ const App: React.FC = () => {
 
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-1.5">{s.account}</p>
-                  <AuthBar fullWidth />
+                  <AuthBar fullWidth company={company} onCompanyChange={setCompany} />
                 </div>
               </div>
             </div>
@@ -215,6 +228,18 @@ const App: React.FC = () => {
         )}
       </header>
 
+      {!authReady ? (
+        <main className="flex-1 flex items-center justify-center px-6 py-24" aria-busy="true">
+          <div className="text-center space-y-5">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-orange-500 text-white flex items-center justify-center text-2xl shadow-lg shadow-orange-500/30">
+              <i className="fas fa-bolt-lightning"></i>
+            </div>
+            <div className="w-10 h-10 mx-auto border-4 border-orange-500/20 border-t-orange-500 rounded-full animate-spin"></div>
+            <p className="text-sm font-bold text-slate-500 dark:text-slate-400">{s.loadingApp}</p>
+          </div>
+        </main>
+      ) : (
+      <>
       {/* Main Content Area */}
       <main className="flex-1 py-8 sm:py-12 px-3 sm:px-6 lg:px-8 min-w-0">
         <div className="max-w-7xl mx-auto">
@@ -257,6 +282,7 @@ const App: React.FC = () => {
                 </p>
               </div>
               <JobGenerator
+                company={company}
                 onAnalyzeClick={navigateToAnalyst}
                 usage={usage}
                 onUsageUpdate={setUsage}
@@ -267,7 +293,9 @@ const App: React.FC = () => {
 
           {currentView === 'analyst' && (
             <ResumeAnalyzer
-              preFilledJob={preSelectedJob}
+              company={company}
+              onCompanyChange={setCompany}
+              preSelectedJob={preSelectedJob}
               onCandidateSelect={setRankingSelection}
               onInterviewClick={navigateToInterview}
               usage={usage}
@@ -284,10 +312,12 @@ const App: React.FC = () => {
           )}
 
           {currentView === 'history' && (
-            <HistoryView onInterviewClick={navigateToInterview} />
+            <HistoryView company={company} onCompanyChange={setCompany} onInterviewClick={navigateToInterview} />
           )}
         </div>
       </main>
+      </>
+      )}
 
       {/* Footer */}
       <footer className="bg-white dark:bg-black border-t border-slate-200 dark:border-slate-800 py-16 no-print">

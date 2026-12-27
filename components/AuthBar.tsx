@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Lang, pick, useLang } from '../i18n';
+import type { AuthCompany } from '../types';
 
 interface CompanyProfile { logoUrl?: string; sector?: string; city?: string; country?: string; website?: string; whatsapp?: string; description?: string; brandColor?: string }
-interface Company { id: string; email: string; companyName: string; profile?: CompanyProfile }
+type Company = AuthCompany;
 interface HistoryItem { id: string; kind: 'job' | 'analysis'; title: string; createdAt: number; payload: any }
 
 const ptBR = {
@@ -188,10 +189,22 @@ const STR: Record<Lang, Strings> = {
 };
 
 // Login simples da empresa + histórico salvo (só o da própria empresa).
-const AuthBar: React.FC<{ fullWidth?: boolean }> = ({ fullWidth }) => {
+interface AuthBarProps {
+  fullWidth?: boolean;
+  company?: Company | null;
+  onCompanyChange?: (company: Company | null) => void;
+  autoOpen?: boolean;
+}
+
+const AuthBar: React.FC<AuthBarProps> = ({ fullWidth, company: controlledCompany, onCompanyChange, autoOpen }) => {
   const { lang } = useLang();
   const s = pick(STR, lang);
-  const [company, setCompany] = useState<Company | null>(null);
+  const [internalCompany, setInternalCompany] = useState<Company | null>(null);
+  const company = controlledCompany !== undefined ? controlledCompany : internalCompany;
+  const setCompany = (next: Company | null) => {
+    setInternalCompany(next);
+    onCompanyChange?.(next);
+  };
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -208,10 +221,13 @@ const AuthBar: React.FC<{ fullWidth?: boolean }> = ({ fullWidth }) => {
   const [profileMsg, setProfileMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/auth/me', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((d) => setCompany(d.company || null))
-      .catch(() => {});
+    if (autoOpen) setOpen(true);
+    if (controlledCompany === undefined) {
+      fetch('/api/auth/me', { credentials: 'include' })
+        .then((r) => r.json())
+        .then((d) => setCompany(d.company || null))
+        .catch(() => {});
+    }
     // Botão do Google só aparece se o servidor tiver as credenciais.
     fetch('/api/auth/providers', { credentials: 'include' })
       .then((r) => r.json())
