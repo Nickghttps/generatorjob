@@ -322,11 +322,14 @@ const App: React.FC = () => {
       {/* Footer */}
       <footer className="bg-[#14100C] text-[#FFF6EC] border-t-[3px] border-[#14100C] py-16 no-print">
         <div className="max-w-7xl mx-auto px-4 text-center">
-          <div className="flex justify-center items-center gap-3 mb-6">
-            <div className="w-10 h-10 bg-[#FF5A00] border-2 border-[#FFD23F] rounded-xl flex items-center justify-center text-white rotate-3">
-              <i className="fas fa-bolt-lightning text-lg"></i>
+          <div className="flex flex-col items-center gap-2 mb-6 max-w-full">
+            <div className="flex justify-center items-center gap-3 max-w-full">
+              <div className="w-10 h-10 shrink-0 bg-[#FF5A00] border-2 border-[#FFD23F] rounded-xl flex items-center justify-center text-white rotate-3">
+                <i className="fas fa-bolt-lightning text-lg"></i>
+              </div>
+              <span className="text-xl sm:text-2xl font-black text-[#FFF6EC] tracking-tighter uppercase whitespace-nowrap">Generator<span className="bg-[#FFD23F] text-[#14100C] px-1.5">Job</span></span>
             </div>
-            <span className="text-2xl font-black text-[#FFF6EC] tracking-tighter uppercase">Generator<span className="bg-[#FFD23F] text-[#14100C] px-1.5">Job</span></span><span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFD23F]">BusinessUtilitiesIA</span>
+            <span className="block text-[10px] font-bold uppercase tracking-[0.2em] text-[#FFD23F] text-center">BusinessUtilitiesIA</span>
           </div>
           <p className="text-slate-400 dark:text-slate-500 text-sm font-bold uppercase tracking-widest max-w-md mx-auto leading-relaxed">
             {s.footer}
@@ -336,7 +339,7 @@ const App: React.FC = () => {
               href="https://github.com/Nickghttps" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-slate-300 dark:text-slate-700 hover:text-orange-500 transition-colors text-2xl"
+              className="text-[#FF5A00] hover:text-[#FFD23F] transition-colors text-2xl"
               title="GitHub"
             >
               <i className="fab fa-github"></i>
@@ -345,7 +348,7 @@ const App: React.FC = () => {
               href="https://www.linkedin.com/in/nicolasgoncalves223004" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-slate-300 dark:text-slate-700 hover:text-orange-600 transition-colors text-2xl"
+              className="text-[#FF5A00] hover:text-[#FFD23F] transition-colors text-2xl"
               title="LinkedIn"
             >
               <i className="fab fa-linkedin"></i>
@@ -354,7 +357,7 @@ const App: React.FC = () => {
               href="https://wa.me/5532991404161" 
               target="_blank" 
               rel="noopener noreferrer"
-              className="text-slate-300 dark:text-slate-700 hover:text-green-500 transition-colors text-2xl"
+              className="text-[#FF5A00] hover:text-[#FFD23F] transition-colors text-2xl"
               title="WhatsApp"
             >
               <i className="fab fa-whatsapp"></i>
