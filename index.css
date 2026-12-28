@@ -1,16 +1,97 @@
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-.animate-fade-in {
-  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* GeneratorJob — Direção C "Assinatura laranja" (28/12/2026)
+   Laranja chapado #FF5A00, preto #14100C, amarelo #FFD23F, creme #FFF6EC,
+   Archivo, botões pill com borda grossa e sombra dura. */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
+.animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 /* Mobile: nada estoura a largura da tela */
 html, body { max-width: 100%; overflow-x: hidden; }
 img, video { max-width: 100%; }
+
+body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* ---- Superfícies claras viram creme/cartão da identidade ---- */
+[class*="bg-slate-50"] { background-color: #FFF6EC !important; }
+[class*="bg-slate-100"] { background-color: #FFEFDB !important; }
+[class*="bg-white"]:not([class*="blur-"]) { background-color: #FFFDF8 !important; }
+[class*="bg-orange-50"], [class*="bg-amber-50"] { background-color: #FFF1DE !important; }
+[class*="bg-orange-100"], [class*="bg-amber-100"] { background-color: #FFE3C2 !important; }
+[class*="bg-orange-500"]:not([class*="/"]), [class*="bg-orange-600"]:not([class*="/"]) { background-color: #FF5A00 !important; }
+[class*="bg-amber-500"]:not([class*="/"]), [class*="bg-yellow-400"]:not([class*="/"]) { background-color: #FFD23F !important; }
+
+/* Gradientes laranja→âmbar viram laranja chapado */
+[class*="bg-gradient-to"]:not([class*="/5"]) {
+  background-image: none !important;
+  background-color: #FF5A00 !important;
+}
+
+/* ---- Texto ---- */
+[class*="text-slate-900"], [class*="text-slate-800"], [class*="text-slate-700"] { color: #14100C !important; }
+[class*="text-slate-600"], [class*="text-slate-500"] { color: #57493A !important; }
+[class*="text-slate-400"] { color: #6B5D4F !important; }
+[class*="text-slate-300"] { color: #9A8B78 !important; }
+[class*="text-orange-500"], [class*="text-orange-600"], [class*="text-amber-600"] { color: #C2410C !important; }
+[class*="text-amber-500"] { color: #B45309 !important; }
+
+/* ---- Bordas pretas grossas nos cartões ---- */
+[class*="border-slate-200"], [class*="border-slate-100"], [class*="border-slate-300"] { border-color: #14100C !important; }
+[class*="border-orange-500"], [class*="border-orange-600"] { border-color: #FF5A00 !important; }
+.shadow-lg, .shadow-xl, .shadow-2xl { box-shadow: 6px 6px 0 #14100C !important; }
+.shadow-md, .shadow-sm, .shadow { box-shadow: 4px 4px 0 rgba(20, 16, 12, .9) !important; }
+[class*="shadow-orange"] { box-shadow: 5px 5px 0 #14100C !important; }
+
+/* ---- Botões pill ---- */
+button { border-radius: 999px; }
+button[class*="rounded-2xl"], button[class*="rounded-xl"], button[class*="rounded-3xl"] { border-radius: 999px !important; }
+a[class*="bg-orange-500"], a[class*="bg-orange-600"] { border-radius: 999px; }
+
+/* ---- Formulários ---- */
+input, select, textarea {
+  border: 2px solid #14100C !important;
+  border-radius: 14px !important;
+  background-color: #FFFDF8;
+  color: #14100C;
+  font-family: inherit;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 3px solid #FFD23F !important;
+  outline-offset: 1px;
+  border-color: #14100C !important;
+}
+::placeholder { color: #9A8B78; }
+
+/* Anéis de foco na cor da marca */
+[class*="focus:ring-orange"]:focus, [class*="focus:ring-amber"]:focus {
+  --tw-ring-color: rgba(255, 90, 0, .45) !important;
+}
+[class*="ring-orange"] { --tw-ring-color: #FF5A00 !important; }
+
+/* Barras de progresso/compatibilidade */
+[class*="bg-green-500"] { background-color: #1F9D55 !important; }
+
+/* ---- Tema escuro: preto quente, cartões marrons, sombra laranja ---- */
+html.dark body { background-color: #14100C; }
+html.dark [class*="dark:bg-slate-950"] { background-color: #14100C !important; }
+html.dark [class*="dark:bg-slate-900"] { background-color: #211A12 !important; }
+html.dark [class*="dark:bg-black"] { background-color: #14100C !important; }
+html.dark [class*="dark:bg-white/5"], html.dark [class*="dark:bg-white/10"] { background-color: rgba(255, 246, 236, .08) !important; }
+html.dark [class*="dark:text-white"], html.dark [class*="dark:text-slate-100"],
+html.dark [class*="dark:text-slate-200"] { color: #FFF6EC !important; }
+html.dark [class*="dark:text-slate-300"] { color: #E8DCC8 !important; }
+html.dark [class*="dark:text-slate-400"], html.dark [class*="dark:text-slate-500"] { color: #C9BBA3 !important; }
+html.dark [class*="dark:border-slate-800"], html.dark [class*="dark:border-slate-700"] { border-color: #4A3A28 !important; }
+html.dark [class*="dark:border-white/10"] { border-color: rgba(255, 210, 63, .35) !important; }
+html.dark .shadow-lg, html.dark .shadow-xl, html.dark .shadow-2xl { box-shadow: 6px 6px 0 rgba(255, 90, 0, .55) !important; }
+html.dark input, html.dark select, html.dark textarea {
+  background-color: #211A12;
+  color: #FFF6EC;
+  border-color: #FFD23F !important;
+}
+html.dark ::placeholder { color: #9A8B78; }

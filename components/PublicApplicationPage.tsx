@@ -294,18 +294,18 @@ const PublicApplicationPage: React.FC<PublicApplicationPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-slate-50 dark:bg-slate-950 transition-colors duration-500 text-slate-900 dark:text-slate-100">
-      <header className="bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#FFF6EC] dark:bg-[#14100C] transition-colors duration-500 text-[#14100C] dark:text-[#FFF6EC]">
+      <header className="bg-[#FF5A00] border-b-[3px] border-[#14100C] sticky top-0 z-40 text-[#14100C]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="flex justify-between items-center gap-2 h-16 sm:h-20 min-w-0">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 bg-gradient-to-br from-orange-600 to-amber-500 rounded-2xl flex items-center justify-center text-white text-xl shadow-lg shadow-orange-500/30">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 bg-[#14100C] rounded-2xl border-2 border-[#14100C] flex items-center justify-center text-[#FFD23F] text-xl shadow-[4px_4px_0_rgba(20,16,12,.35)]">
                 <i className="fas fa-bolt-lightning"></i>
               </div>
               <div>
                 <span className="text-base sm:text-xl font-black tracking-tighter uppercase block leading-none truncate">
-                  <span className="text-slate-900 dark:text-white">Generator</span>
-                  <span className="text-orange-500">Job</span>
+                  <span className="text-[#14100C]">Generator</span>
+                  <span className="bg-[#14100C] text-[#FFD23F] px-1.5">Job</span>
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
                   {s.portal}

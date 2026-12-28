@@ -8,28 +8,10 @@
     <meta name="description" content="Plataforma avançada para geração de vagas, análise de candidatos com IA e roteiros de entrevista, focada em performance e design moderno.">
     <meta property="og:title" content="GeneratorJob - AI Hiring Intelligence">
     <meta property="og:description" content="Plataforma avançada para geração de vagas, análise de candidatos com IA e roteiros de entrevista, focada em performance e design moderno.">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              brand: {
-                black: '#0F172A',
-                orange: '#F97316',
-                amber: '#F59E0B',
-              }
-            },
-            animation: {
-              'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            }
-          }
-        }
-      }
-    </script>
     <style>
       @media print {
         .no-print { display: none !important; }
@@ -43,18 +25,20 @@
       /* Scrollbar Custom */
       ::-webkit-scrollbar { width: 8px; }
       ::-webkit-scrollbar-track { background: transparent; }
-      ::-webkit-scrollbar-thumb { background: #EA580C; border-radius: 10px; }
-      ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+      ::-webkit-scrollbar-thumb { background: #14100C; border-radius: 10px; }
+      ::-webkit-scrollbar-thumb:hover { background: #FF5A00; }
 
       .gradient-text {
-        background: linear-gradient(to right, #EA580C, #F59E0B);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
+        background: #14100C;
+        color: #FFD23F;
+        padding: 0 14px;
+        display: inline-block;
+        transform: rotate(-1deg);
       }
     </style>
 <link rel="stylesheet" href="/index.css">
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased">
+<body class="bg-[#FFF6EC] dark:bg-[#14100C] text-[#14100C] dark:text-[#FFF6EC] font-sans antialiased">
     <div id="root"></div>
 <script type="module" src="/index.tsx"></script>
 </body>
