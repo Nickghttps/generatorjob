@@ -2270,12 +2270,34 @@ async function startServer() {
     app.get('/', (_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'landing.html'));
     });
-    app.get('/app', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    // Portão da landing (decisão do Nicolas, 01/01/2027): visitante novo
+    // sempre vê primeiro a página de especificações/planos em "/".
+    // O app/teste só abre depois do clique explícito no botão de teste
+    // da landing (/app?comecar=1 grava o cookie gj_started) ou com
+    // sessão de empresa logada. Link direto para /app sem isso volta
+    // para a landing.
+    const hasStarted = (req: Request) =>
+      getCookieValue(req, 'gj_started') === '1' || Boolean(getSessionCompanyId(req));
+    app.get('/app', (req: Request, res: Response) => {
+      if (req.query.comecar === '1') {
+        const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+        res.append('Set-Cookie', [
+          'gj_started=1', 'Path=/', 'Max-Age=2592000', 'HttpOnly', 'SameSite=Lax',
+          ...(isHttps ? ['Secure'] : []),
+        ].join('; '));
+        return res.redirect('/app');
+      }
+      if (!hasStarted(req)) return res.redirect('/');
+      return res.sendFile(path.join(distDir, 'index.html'));
     });
     app.use(express.static(distDir));
-    app.use((_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use((req: Request, res: Response) => {
+      // /candidatura/:id é público para candidatos; demais rotas do app
+      // seguem o mesmo portão da landing.
+      if (req.path.startsWith('/candidatura/') || hasStarted(req)) {
+        return res.sendFile(path.join(distDir, 'index.html'));
+      }
+      return res.redirect('/');
     });
   }
 
